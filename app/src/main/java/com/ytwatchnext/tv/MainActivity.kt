@@ -6,6 +6,9 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -315,7 +318,11 @@ class MainActivity : AppCompatActivity() {
             addView(hero, LinearLayout.LayoutParams(MATCH, heroHeight).apply { topMargin = dp(12) })
             addView(sectionRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(24) })
             addView(
-                ScrollView(this@MainActivity).apply { addView(listContainer) },
+                ScrollView(this@MainActivity).apply {
+                    clipChildren = false
+                    clipToPadding = false
+                    addView(listContainer)
+                },
                 LinearLayout.LayoutParams(MATCH, 0, 1f)
             )
             addView(hint)
