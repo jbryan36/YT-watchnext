@@ -324,8 +324,11 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Pantalla principal ----------
 
-    private fun refreshMain() {
-        val items = sentItems()
+        private fun refreshMain() {
+        val pinned = prefs.pinnedIds
+        val all = sentItems()
+        // Fijados primero, en su orden original; el resto después
+        val items = all.filter { it.id in pinned } + all.filter { it.id !in pinned }
         countView.text = "${items.size} vídeos"
         emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
 
