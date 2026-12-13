@@ -83,6 +83,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var heroTitle: TextView
     private lateinit var heroMeta: TextView
     private lateinit var heroBar: ProgressBar
+    private lateinit var heroThumbView: ImageView
+    private var heroRequestId = 0
     private lateinit var sectionCount: TextView
     private lateinit var listContainer: LinearLayout
 
@@ -252,13 +254,30 @@ class MainActivity : AppCompatActivity() {
             max = 100
             progressTintList = ColorStateList.valueOf(COLOR_RED)
         }
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        heroThumbView = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
             setBackgroundColor(COLOR_HERO)
+        }
+
+        val heroScrim = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xE614080A.toInt(), 0xB814080A.toInt(), 0x6614080A.toInt())
+            )
+        }
+
+        val heroTextBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(dp(32), dp(24), dp(32), dp(24))
             addView(heroTitle)
             addView(heroMeta)
             addView(heroBar, LinearLayout.LayoutParams(MATCH, dp(6)))
+        }
+
+        val hero = FrameLayout(this).apply {
+            addView(heroThumbView, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(heroScrim, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(heroTextBox, FrameLayout.LayoutParams(MATCH, WRAP))
         }
 
         sectionCount = TextView(this).apply {
@@ -503,19 +522,35 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showHero(e: SentEntry?) {
+        val reqId = ++heroRequestId
         if (e == null) {
             heroTitle.text = "Sin vídeos"
             heroMeta.text = ""
             heroBar.progress = 0
+            heroThumbView.setImageDrawable(null)
+            heroThumbView.setBackgroundColor(COLOR_HERO)
             return
         }
+
         val remainingMin = ((e.durationMs - e.positionMs) / 60000).coerceAtLeast(0)
         val percent = if (e.durationMs > 0) {
             (e.positionMs * 100 / e.durationMs).toInt().coerceIn(0, 100)
         } else 0
+
         heroTitle.text = e.title
         heroMeta.text = "$percent% visto  •  $remainingMin min restantes"
         heroBar.progress = percent
+
+        val hue = (e.id.hashCode() and 0x7fffffff) % 360
+        heroThumbView.setBackgroundColor(Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.55f, 0.25f)))
+        heroThumbView.setImageDrawable(null)
+
+        scope.launch {
+            val bmp = ThumbLoader.load(e.id)
+            if (reqId == heroRequestId && bmp != null) {
+                heroThumbView.setImageBitmap(bmp)
+            }
+        }
     }
 
     private fun buildRow(e: SentEntry): LinearLayout {
