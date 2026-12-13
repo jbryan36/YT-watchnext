@@ -616,11 +616,13 @@ class MainActivity : AppCompatActivity() {
         val pinBtn = Button(this).apply {
             text = if (pinned) "Desfijar" else "Fijar"
             setAllCaps(false)
+            background = roundedButtonBg()
             setOnClickListener { togglePin(e) }
         }
         val deleteBtn = Button(this).apply {
             text = "Borrar"
             setAllCaps(false)
+            background = roundedButtonBg()
             setOnClickListener { removeEntry(e) }
         }
 
@@ -642,11 +644,13 @@ class MainActivity : AppCompatActivity() {
        val pinBtn = Button(this).apply {
             text = if (pinned) "Desfijar" else "Fijar"
             setAllCaps(false)
+            background = roundedButtonBg()
             setOnClickListener { togglePin(e) }
         }
         val deleteBtn = Button(this).apply {
             text = "Borrar"
             setAllCaps(false)
+            background = roundedButtonBg()
             setOnClickListener { removeEntry(e) }
         }
 
