@@ -311,7 +311,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(40), dp(24), dp(40), dp(16))
             addView(badges)
-            addView(hero, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(16) })
+            addView(hero, LinearLayout.LayoutParams(MATCH, heroHeight).apply { topMargin = dp(12) })
             addView(sectionRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(24) })
             addView(
                 ScrollView(this@MainActivity).apply { addView(listContainer) },
