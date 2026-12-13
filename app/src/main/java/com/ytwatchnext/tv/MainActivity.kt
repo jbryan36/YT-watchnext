@@ -564,11 +564,18 @@ class MainActivity : AppCompatActivity() {
         val hue = (e.id.hashCode() and 0x7fffffff) % 360
         val thumbColor = Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.55f, 0.42f))
 
+        val thumb = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundColor(thumbColor)
+        }
+        scope.launch {
+            ThumbLoader.load(e.id)?.let { thumb.setImageBitmap(it) }
+        }
+        
         val thumbBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             isFocusable = false
-            addView(View(this@MainActivity).apply { setBackgroundColor(thumbColor) },
-                LinearLayout.LayoutParams(dp(200), dp(112)))
+            addView(thumb, LinearLayout.LayoutParams(dp(200), dp(112)))
             addView(
                 ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
                     max = 1000
@@ -598,20 +605,39 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
+        val pinBtn = Button(this).apply {
+            text = if (pinned) "Desfijar" else "Fijar"
+            setAllCaps(false)
+            setOnClickListener { togglePin(e) }
+        }
+        val deleteBtn = Button(this).apply {
+            text = "Borrar"
+            setAllCaps(false)
+            setOnClickListener { removeEntry(e) }
+        }
+
+        // Oculta los botones y devuelve el foco al vídeo
+        val closeActions = {
+            expandedId = null
+            collapseActions(null)
+            focusRow(e.id)
+        }
+        val leftToClose = View.OnKeyListener { _, code, ev ->
+            if (ev?.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_LEFT) {
+                closeActions()
+                true
+            } else false
+        }
+        pinBtn.setOnKeyListener(leftToClose)
+        deleteBtn.setOnKeyListener(leftToClose)
+
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             isFocusable = false
             visibility = if (expanded) View.VISIBLE else View.GONE
-            addView(Button(this@MainActivity).apply {
-                text = if (pinned) "Desfijar" else "Fijar"
-                setAllCaps(false)
-                setOnClickListener { togglePin(e) }
-            })
-            addView(Button(this@MainActivity).apply {
-                text = "Borrar"
-                setAllCaps(false)
-                setOnClickListener { removeEntry(e) }
-            })
+            addView(pinBtn, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(10) })
+            addView(deleteBtn, LinearLayout.LayoutParams(WRAP, WRAP))
         }
 
         return LinearLayout(this).apply {
