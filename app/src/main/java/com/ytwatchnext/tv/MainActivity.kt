@@ -341,7 +341,7 @@ class MainActivity : AppCompatActivity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(COLOR_BG)
-            addView(railRoot, LinearLayout.LayoutParams(dp(96), MATCH))
+            addView(railRoot, LinearLayout.LayoutParams(dp(96), MATCH).apply { setMargins(dp(12), dp(12), 0, dp(12)) })
             addView(content, LinearLayout.LayoutParams(0, MATCH, 1f))
         }
     }
@@ -407,7 +407,9 @@ class MainActivity : AppCompatActivity() {
         railExpanded = expanded
         railItems.forEach { it.label.visibility = if (expanded) View.VISIBLE else View.GONE }
         railTitle.visibility = if (expanded) View.VISIBLE else View.GONE
-        railRoot.layoutParams = LinearLayout.LayoutParams(dp(if (expanded) 300 else 96), MATCH)
+        railRoot.layoutParams = LinearLayout.LayoutParams(dp(if (expanded) 300 else 96), MATCH).apply {
+            setMargins(dp(12), dp(12), 0, dp(12))
+                }
         railRoot.requestLayout()
     }
 
