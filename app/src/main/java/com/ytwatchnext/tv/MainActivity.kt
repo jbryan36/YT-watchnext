@@ -133,37 +133,51 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildLoginPanel(): LinearLayout {
-        qrView = ImageView(this).apply { visibility = View.GONE }
+        qrView = ImageView(this).apply {
+            visibility = View.GONE
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+        }
         codeView = TextView(this).apply {
-            textSize = 22f
+            textSize = 28f
             setTextColor(Color.parseColor("#8AB4F8"))
-            gravity = Gravity.CENTER
         }
         retryButton = Button(this).apply {
             text = "Reintentar"
             visibility = View.GONE
             setOnClickListener { startLogin() }
         }
-        return LinearLayout(this).apply {
+
+        val left = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(64), dp(48), dp(64), dp(48))
+            gravity = Gravity.CENTER_VERTICAL
             addView(TextView(this@MainActivity).apply {
                 text = "Inicia sesión en yt watchnext"
-                textSize = 34f
+                textSize = 36f
                 setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
             })
             addView(TextView(this@MainActivity).apply {
-                text = "Escanea el QR con tu móvil o entra en el enlace para vincular tu cuenta de YouTube"
+                text = "Escanea el QR con tu móvil o entra en youtube.com/activate y escribe el código."
                 textSize = 18f
                 setTextColor(COLOR_MUTED)
-                gravity = Gravity.CENTER
-                setPadding(0, dp(12), 0, dp(24))
+                setPadding(0, dp(12), 0, 0)
             })
-            addView(qrView, LinearLayout.LayoutParams(dp(300), dp(300)))
-            addView(codeView, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(16) })
-            addView(retryButton)
+            addView(codeView, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(32) })
+            addView(retryButton, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(16) })
+        }
+
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            addView(qrView, LinearLayout.LayoutParams(dp(260), dp(260)))
+        }
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(64), dp(48), dp(64), dp(48))
+            addView(left, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(right, LinearLayout.LayoutParams(0, WRAP, 1f))
         }
     }
 
@@ -304,7 +318,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 qrView.setImageBitmap(bmp)
                 qrView.visibility = View.VISIBLE
-                codeView.text = "Entra en ${dc.verificationUrl} y escribe el código\n${dc.userCode}"
+                codeView.text = dc.userCode
 
                 val t = OAuthDeviceAuth.pollForTokens(dc)
                 prefs.accessToken = t.accessToken
