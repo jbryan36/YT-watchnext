@@ -29,6 +29,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getStringSet("hidden_ids", emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet("hidden_ids", value).apply()
 
+    var pinnedIds: Set<String>
+        get() = prefs.getStringSet("pinned_ids", emptySet()) ?: emptySet()
+        set(value) = prefs.edit().putStringSet("pinned_ids", value).apply()
+
     fun isLoggedIn(): Boolean = refreshToken.isNotEmpty() || accessToken.isNotEmpty()
 
     fun clearSession() {
