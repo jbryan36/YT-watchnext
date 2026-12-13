@@ -310,11 +310,15 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, dp(8), 0, dp(24))
         }
 
-        val hint = TextView(this).apply {
+                val hint = TextView(this).apply {
             text = "◄ Menú   ▲ ▼ Navegar   ► Fijar o borrar   OK Reproducir"
             textSize = 14f
             setTextColor(COLOR_MUTED)
-            setPadding(0, dp(12), 0, 0)
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+            background = GradientDrawable().apply {
+                setColor(0xE60B0D10.toInt())
+                cornerRadius = dp(20).toFloat()
+            }
         }
 
         val content = LinearLayout(this).apply {
@@ -681,8 +685,6 @@ class MainActivity : AppCompatActivity() {
                         collapseActions(null)
                     }
                 }
-                val scale = if (hasFocus) 1.02f else 1f
-                v.animate().scaleX(scale).scaleY(scale).setDuration(150).start()
             }
             setOnKeyListener { v, code, ev ->
                 if (ev?.action != KeyEvent.ACTION_DOWN || !v.isFocused) return@setOnKeyListener false
