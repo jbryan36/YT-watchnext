@@ -416,10 +416,31 @@ class MainActivity : AppCompatActivity() {
         scope.launch {
             withContext(Dispatchers.IO) { WatchNextManager.removeRow(this@MainActivity, e.id) }
             prefs.hiddenIds = prefs.hiddenIds + e.id
+            prefs.pinnedIds = prefs.pinnedIds - e.id
             saveSent(sentItems().filter { it.id != e.id })
             toast("Quitado de Seguir viendo")
             refreshMain()
         }
+    }
+
+    private fun showOptions(e: SentEntry) {
+        val pinLabel = if (e.id in prefs.pinnedIds) "Quitar fijado" else "Fijar (no se borrará al terminarlo)"
+        android.app.AlertDialog.Builder(this)
+            .setTitle(e.title)
+            .setItems(arrayOf(pinLabel, "Quitar de Seguir viendo", "Cancelar")) { _, which ->
+                when (which) {
+                    0 -> togglePin(e)
+                    1 -> removeEntry(e)
+                }
+            }
+            .show()
+    }
+
+    private fun togglePin(e: SentEntry) {
+        val current = prefs.pinnedIds
+        prefs.pinnedIds = if (e.id in current) current - e.id else current + e.id
+        toast(if (e.id in prefs.pinnedIds) "Fijado" else "Ya no está fijado")
+        refreshMain()
     }
 
     // ---------- Menú lateral ----------
