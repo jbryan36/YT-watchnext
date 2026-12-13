@@ -76,12 +76,14 @@ object YouTubeHistorySync {
         }
     }
 
-    suspend fun runOnce(context: Context, prefs: PrefsManager): List<HistoryItem> {
+        suspend fun runOnce(context: Context, prefs: PrefsManager): List<HistoryItem> {
         val token = ensureAccessToken(prefs)
         val items = fetchHistory(token)
-        val sent = WatchNextManager.syncRows(context, items)
+        val sent = WatchNextManager.syncRows(context, items, prefs.hiddenIds)
         prefs.lastSyncTime = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date())
-        prefs.lastSentJson = JSONArray(sent.map { it.title }).toString()
+        prefs.lastSentJson = JSONArray(
+            sent.map { JSONObject().put("id", it.videoId).put("title", it.title) }
+        ).toString()
         return sent
     }
 
