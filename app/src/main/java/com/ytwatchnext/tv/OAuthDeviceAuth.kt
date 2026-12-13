@@ -26,7 +26,7 @@ data class Tokens(
 object OAuthDeviceAuth {
     const val CLIENT_ID = "560570282316-1e995bd03ui5v5a1qgoj84lla86vqmns.apps.googleusercontent.com"
     const val CLIENT_SECRET = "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"
-    const val SCOPE = "https://googleapis.com"
+    const val SCOPE = "https://www.googleapis.com/auth/youtube"
 
     private const val DEVICE_CODE_URL = "https://oauth2.googleapis.com/device/code"
     private const val TOKEN_URL = "https://oauth2.googleapis.com/token"
