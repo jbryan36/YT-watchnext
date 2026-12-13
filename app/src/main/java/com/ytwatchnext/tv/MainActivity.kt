@@ -639,6 +639,32 @@ class MainActivity : AppCompatActivity() {
         pinBtn.setOnKeyListener(leftToClose)
         deleteBtn.setOnKeyListener(leftToClose)
 
+       val pinBtn = Button(this).apply {
+            text = if (pinned) "Desfijar" else "Fijar"
+            setAllCaps(false)
+            setOnClickListener { togglePin(e) }
+        }
+        val deleteBtn = Button(this).apply {
+            text = "Borrar"
+            setAllCaps(false)
+            setOnClickListener { removeEntry(e) }
+        }
+
+        // Oculta los botones y devuelve el foco al vídeo
+        val closeActions = {
+            expandedId = null
+            collapseActions(null)
+            focusRow(e.id)
+        }
+        val leftToClose = View.OnKeyListener { _, code, ev ->
+            if (ev?.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_LEFT) {
+                closeActions()
+                true
+            } else false
+        }
+        pinBtn.setOnKeyListener(leftToClose)
+        deleteBtn.setOnKeyListener(leftToClose)
+
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
