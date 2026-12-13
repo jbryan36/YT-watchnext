@@ -32,18 +32,27 @@ object WatchNextManager {
         }
     }
 
-    fun syncRows(context: Context, items: List<HistoryItem>, hidden: Set<String>): List<HistoryItem> {
+        fun syncRows(
+        context: Context,
+        items: List<HistoryItem>,
+        hidden: Set<String>,
+        pinned: Set<String>
+    ): List<HistoryItem> {
         val resolver = context.contentResolver
         val rows = loadRows(context)
-        Log.d(TAG, "sync: ${items.size} items, ${rows.size} filas previas")
-        for (item in items) {
-            Log.d(TAG, "item ${item.videoId} finished=${item.finished} pos=${item.positionMs} dur=${item.durationMs}")
-        }
-
         val sent = mutableListOf<HistoryItem>()
 
-        for (item in items.filter { !it.finished && it.videoId !in hidden }) {
+        for (item in items) {
             val providerId = PREFIX + item.videoId
+            val wanted = item.videoId in pinned || (!item.finished && item.videoId !in hidden)
+
+            if (!wanted) {
+                // Terminado o quitado y no fijado: se borra su fila
+                val rowId = rows[providerId] ?: continue
+                resolver.delete(ContentUris.withAppendedId(WN_URI, rowId), null, null)
+                continue
+            }
+
             val program = buildProgram(context, item, providerId)
             val rowId = rows[providerId]
             val ok = if (rowId == null) {
@@ -55,13 +64,6 @@ object WatchNextManager {
                 ) > 0
             }
             if (ok) sent += item
-        }
-
-        // Solo se borran las filas de vídeos que YouTube marca como terminados.
-        for (item in items.filter { it.finished }) {
-            val rowId = rows[PREFIX + item.videoId] ?: continue
-            Log.d(TAG, "borrando ${item.videoId} porque está terminado")
-            resolver.delete(ContentUris.withAppendedId(WN_URI, rowId), null, null)
         }
         return sent
     }
