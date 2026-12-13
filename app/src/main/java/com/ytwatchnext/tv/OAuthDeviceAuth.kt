@@ -7,6 +7,7 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import org.json.JSONException
 
 data class DeviceCode(
     val deviceCode: String,
@@ -95,11 +96,15 @@ object OAuthDeviceAuth {
         Tokens(j.getString("access_token"), null, j.optLong("expires_in", 3600L))
     }
 
-    private fun postRaw(url: String, body: FormBody): Pair<Int, JSONObject> {
+        private fun postRaw(url: String, body: FormBody): Pair<Int, JSONObject> {
         val req = Request.Builder().url(url).post(body).build()
         http.newCall(req).execute().use { resp ->
             val text = resp.body?.string().orEmpty()
-            return resp.code to (if (text.isBlank()) JSONObject() else JSONObject(text))
+            val json = try {
+                if (text.isBlank()) JSONObject() else JSONObject(text)
+            } catch (e: JSONException) {
+                throw IllegalStateException("HTTP ${resp.code}, respuesta no JSON: ${text.take(80)}")
+            }
+            return resp.code to json
         }
     }
-}
