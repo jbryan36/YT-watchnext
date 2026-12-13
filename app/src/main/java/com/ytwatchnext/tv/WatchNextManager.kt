@@ -35,7 +35,8 @@ object WatchNextManager {
 
     fun syncRows(context: Context, items: List<HistoryItem>, hidden: Set<String>): List<HistoryItem> {
         val resolver = context.contentResolver
-        val rows = loadRows(context), Log.d(TAG, "borrando ${item.videoId} porque está terminado")
+        val rows = loadRows(context)
+            Log.d(TAG, "borrando ${item.videoId} porque está terminado")
         val sent = mutableListOf<HistoryItem>()
 
         for (item in items.filter { !it.finished && it.videoId !in hidden }) {
