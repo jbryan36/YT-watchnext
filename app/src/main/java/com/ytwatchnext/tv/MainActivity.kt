@@ -478,7 +478,7 @@ class MainActivity : AppCompatActivity() {
 
         accountBadge.text = if (connected) "● Cuenta conectada" else "● Sin conectar"
         syncBadge.text = "Última sincronización: ${prefs.lastSyncTime}"
-        playerBadge.text = "Reproductor: ${WatchNextManager.resolvePackage(this) ?: "automático"}"
+        applyPlayerBadge()
         updateStatusIcon()
         sectionCount.text = "${items.size} vídeos"
 
