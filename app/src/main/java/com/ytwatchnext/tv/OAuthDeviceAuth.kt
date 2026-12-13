@@ -103,7 +103,7 @@ object OAuthDeviceAuth {
             val json = try {
                 if (text.isBlank()) JSONObject() else JSONObject(text)
             } catch (e: JSONException) {
-                throw IllegalStateException("HTTP ${resp.code}, respuesta no JSON: ${text.take(80)}")
+              throw IllegalStateException("HTTP ${resp.code} en $url, respuesta no JSON: ${text.take(80)}")
             }
             return resp.code to json
         }
