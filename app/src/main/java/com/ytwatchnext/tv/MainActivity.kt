@@ -95,12 +95,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_MENU && mainPanel.visibility == View.VISIBLE) {
-            if (drawer.visibility == View.VISIBLE) closeDrawer() else openDrawer()
-            return true
+        if (mainPanel.visibility == View.VISIBLE) {
+            if (keyCode == KeyEvent.KEYCODE_MENU) {
+                if (drawer.visibility == View.VISIBLE) closeDrawer() else openDrawer()
+                return true
+            }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && drawer.visibility != View.VISIBLE) {
+            val entry = currentFocus?.tag as? SentEntry
+                if (entry != null) {
+                showOptions(entry)
+                return true
+                }
+            }
         }
         return super.onKeyDown(keyCode, event)
-    }
+        }
 
     override fun onBackPressed() {
         if (drawer.visibility == View.VISIBLE) closeDrawer() else super.onBackPressed()
