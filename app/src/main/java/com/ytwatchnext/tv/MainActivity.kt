@@ -406,6 +406,26 @@ class MainActivity : AppCompatActivity() {
         background = pill()
     }
 
+        // Muestra el nombre y el icono de la app que reproduce, en lugar del paquete
+    private fun applyPlayerBadge() {
+        val pkg = WatchNextManager.resolvePackage(this)
+        if (pkg == null) {
+            playerBadge.text = "Reproductor: automático"
+            playerBadge.setCompoundDrawables(null, null, null, null)
+            return
+        }
+        try {
+            val ai = packageManager.getApplicationInfo(pkg, 0)
+            playerBadge.text = "Reproductor: " + packageManager.getApplicationLabel(ai)
+            val icon = packageManager.getApplicationIcon(ai)
+            icon.setBounds(0, 0, dp(24), dp(24))
+            playerBadge.setCompoundDrawables(icon, null, null, null)
+            playerBadge.compoundDrawablePadding = dp(8)
+        } catch (e: Exception) {
+            playerBadge.text = "Reproductor: automático"
+        }
+    }
+
     private fun pill() = GradientDrawable().apply {
         setColor(0x33FFFFFF)
         cornerRadius = dp(20).toFloat()
