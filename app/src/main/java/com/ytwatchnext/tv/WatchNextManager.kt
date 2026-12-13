@@ -32,7 +32,7 @@ object WatchNextManager {
 
     fun syncRows(context: Context, items: List<HistoryItem>): List<HistoryItem> {
         val resolver = context.contentResolver
-        val pkg = resolvePackage(context)
+        val program = buildProgram(context, item, providerId)
         val rows = loadRows(context)
         val sent = mutableListOf<HistoryItem>()
 
@@ -73,11 +73,10 @@ object WatchNextManager {
         return map
     }
 
-    private fun buildProgram(item: HistoryItem, pkg: String?, providerId: String): WatchNextProgram {
-        val url = "https://youtube.com{item.videoId}&t=${item.positionMs / 1000}s"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (pkg != null) intent.setPackage(pkg)
+        private fun buildProgram(context: Context, item: HistoryItem, providerId: String): WatchNextProgram {
+        val intent = Intent(context, OpenVideoActivity::class.java)
+            .putExtra(OpenVideoActivity.EXTRA_VIDEO_ID, item.videoId)
+            .putExtra(OpenVideoActivity.EXTRA_SECONDS, item.positionMs / 1000)
 
         return WatchNextProgram.Builder()
             .setType(TvContractCompat.PreviewPrograms.TYPE_CLIP)
