@@ -78,8 +78,12 @@ object YouTubeHistorySync {
 
         suspend fun runOnce(context: Context, prefs: PrefsManager): List<HistoryItem> {
         val token = ensureAccessToken(prefs)
-        val items = fetchHistory(token)
-        val sent = WatchNextManager.syncRows(context, items, prefs.hiddenIds)
+        val fetched = fetchHistory(token)
+        val pinned = prefs.pinnedIds
+        val fetchedIds = fetched.map { it.videoId }.toSet()
+        // Vídeos fijados que YouTube ya no devuelve: se mantienen con sus últimos datos
+        val kept = loadPrevious(prefs).filter { it.videoId in pinned && it.videoId !in fetchedIds }
+        val sent = WatchNextManager.syncRows(context, fetched + kept, prefs.hiddenIds, pinned)
         prefs.lastSyncTime = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date())
         prefs.lastSentJson = JSONArray(
             sent.map {
@@ -91,6 +95,27 @@ object YouTubeHistorySync {
             }
         ).toString()
         return sent
+    }
+
+    private fun loadPrevious(prefs: PrefsManager): List<HistoryItem> {
+        val arr = try {
+            JSONArray(prefs.lastSentJson)
+        } catch (e: Exception) {
+            return emptyList()
+        }
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val id = o.optString("id")
+            if (id.isEmpty()) null
+            else HistoryItem(
+                videoId = id,
+                title = o.optString("title"),
+                thumbnailUrl = "https://i.ytimg.com/vi/$id/hqdefault.jpg",
+                durationMs = o.optLong("dur"),
+                positionMs = o.optLong("pos"),
+                finished = false
+            )
+        }
     }
 
     internal fun parse(root: JSONObject): List<HistoryItem> {
