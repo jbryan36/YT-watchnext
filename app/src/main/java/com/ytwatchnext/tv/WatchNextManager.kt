@@ -1,11 +1,11 @@
 package com.ytwatchnext.tv
 
-import android.util.Log
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.util.Log
 import androidx.tvprovider.media.tv.TvContractCompat
 import androidx.tvprovider.media.tv.WatchNextProgram
 
@@ -17,9 +17,8 @@ object WatchNextManager {
     )
 
     private const val PREFIX = "yt:"
-    private val WN_URI: Uri = TvContractCompat.WatchNextPrograms.CONTENT_URI
-
     private const val TAG = "YTWatchNext"
+    private val WN_URI: Uri = TvContractCompat.WatchNextPrograms.CONTENT_URI
 
     fun resolvePackage(context: Context): String? {
         val pm = context.packageManager
@@ -36,7 +35,11 @@ object WatchNextManager {
     fun syncRows(context: Context, items: List<HistoryItem>, hidden: Set<String>): List<HistoryItem> {
         val resolver = context.contentResolver
         val rows = loadRows(context)
-            Log.d(TAG, "borrando ${item.videoId} porque está terminado")
+        Log.d(TAG, "sync: ${items.size} items, ${rows.size} filas previas")
+        for (item in items) {
+            Log.d(TAG, "item ${item.videoId} finished=${item.finished} pos=${item.positionMs} dur=${item.durationMs}")
+        }
+
         val sent = mutableListOf<HistoryItem>()
 
         for (item in items.filter { !it.finished && it.videoId !in hidden }) {
