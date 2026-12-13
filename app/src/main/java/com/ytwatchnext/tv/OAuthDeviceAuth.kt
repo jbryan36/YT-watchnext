@@ -108,3 +108,4 @@ object OAuthDeviceAuth {
             return resp.code to json
         }
     }
+}
