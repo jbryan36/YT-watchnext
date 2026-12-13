@@ -89,6 +89,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var listContainer: LinearLayout
 
     private var expandedId: String? = null
+    private val heroHeight by lazy { dp(215) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
