@@ -230,6 +230,12 @@ class MainActivity : AppCompatActivity() {
             addView(View(this@MainActivity), LinearLayout.LayoutParams(MATCH, 0, 1f))
             addView(railLogoutItem.view, LinearLayout.LayoutParams(MATCH, WRAP))
         }
+
+        railRoot.background = GradientDrawable().apply {
+            setColor(COLOR_SURFACE)
+            cornerRadius = dp(24).toFloat()
+        }
+        railRoot.clipToOutline = true
         setRailExpanded(false)
 
         accountBadge = badge()
@@ -335,7 +341,7 @@ class MainActivity : AppCompatActivity() {
                 },
                 LinearLayout.LayoutParams(MATCH, 0, 1f)
             )
-            addView(hint)
+                        addView(hint, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(12) })
         }
 
         return LinearLayout(this).apply {
