@@ -32,10 +32,13 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val COLOR_BG = 0xFF0F0F0F.toInt()
-private val COLOR_CARD = 0xFF1C1C1C.toInt()
+private val COLOR_BG = 0xFF0B0D10.toInt()
+private val COLOR_SURFACE = 0xFF14171D.toInt()
+private val COLOR_CARD = 0xFF161920.toInt()
+private val COLOR_HERO = 0xFF2A0D10.toInt()
 private val COLOR_RED = 0xFFFF0000.toInt()
-private val COLOR_MUTED = 0xFFAAAAAA.toInt()
+private val COLOR_MUTED = 0xFF9CA3AF.toInt()
+private val COLOR_GOLD = 0xFFFBBF24.toInt()
 private val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 private val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
@@ -53,20 +56,25 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var loginPanel: LinearLayout
     private lateinit var mainPanel: LinearLayout
-    private lateinit var drawer: FrameLayout
-
     private lateinit var qrView: ImageView
     private lateinit var codeView: TextView
     private lateinit var retryButton: Button
 
-    private lateinit var menuButton: Button
-    private lateinit var countView: TextView
-    private lateinit var grid: LinearLayout
-    private lateinit var emptyView: TextView
+    private lateinit var railSync: Button
+    private lateinit var railStatus: Button
+    private lateinit var railLogin: Button
+    private lateinit var railLogout: Button
 
-    private lateinit var drawerStatus: TextView
-    private lateinit var drawerSync: Button
-    private lateinit var drawerResult: TextView
+    private lateinit var accountBadge: TextView
+    private lateinit var syncBadge: TextView
+    private lateinit var playerBadge: TextView
+    private lateinit var heroTitle: TextView
+    private lateinit var heroMeta: TextView
+    private lateinit var heroBar: ProgressBar
+    private lateinit var sectionCount: TextView
+    private lateinit var listContainer: LinearLayout
+
+    private var expandedId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,10 +83,8 @@ class MainActivity : AppCompatActivity() {
         val root = FrameLayout(this).apply { setBackgroundColor(COLOR_BG) }
         loginPanel = buildLoginPanel()
         mainPanel = buildMainPanel()
-        drawer = buildDrawer()
         root.addView(loginPanel, matchParent())
         root.addView(mainPanel, matchParent())
-        root.addView(drawer, matchParent())
         setContentView(root)
 
         if (prefs.isLoggedIn()) showMain() else showLogin()
@@ -95,24 +101,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (mainPanel.visibility == View.VISIBLE) {
-            if (keyCode == KeyEvent.KEYCODE_MENU) {
-                if (drawer.visibility == View.VISIBLE) closeDrawer() else openDrawer()
-                return true
-            }
-        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && drawer.visibility != View.VISIBLE) {
-            val entry = currentFocus?.tag as? SentEntry
-                if (entry != null) {
-                showOptions(entry)
-                return true
-                }
-            }
+        if (mainPanel.visibility == View.VISIBLE && keyCode == KeyEvent.KEYCODE_MENU) {
+            railSync.requestFocus()
+            return true
         }
         return super.onKeyDown(keyCode, event)
-        }
+    }
 
     override fun onBackPressed() {
-        if (drawer.visibility == View.VISIBLE) closeDrawer() else super.onBackPressed()
+        if (mainPanel.visibility == View.VISIBLE && expandedId != null) {
+            expandedId = null
+            refreshMain()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     // ---------- Pantallas ----------
@@ -120,16 +122,14 @@ class MainActivity : AppCompatActivity() {
     private fun showLogin() {
         loginPanel.visibility = View.VISIBLE
         mainPanel.visibility = View.GONE
-        drawer.visibility = View.GONE
         startLogin()
     }
 
     private fun showMain() {
         loginPanel.visibility = View.GONE
         mainPanel.visibility = View.VISIBLE
-        drawer.visibility = View.GONE
         refreshMain()
-        menuButton.requestFocus()
+        railSync.requestFocus()
     }
 
     private fun buildLoginPanel(): LinearLayout {
@@ -175,6 +175,7 @@ class MainActivity : AppCompatActivity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(COLOR_BG)
             setPadding(dp(64), dp(48), dp(64), dp(48))
             addView(left, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(right, LinearLayout.LayoutParams(0, WRAP, 1f))
@@ -182,121 +183,129 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildMainPanel(): LinearLayout {
-        menuButton = Button(this).apply {
-            text = "☰  Menú"
-            setOnClickListener { openDrawer() }
+        railSync = railButton("⟳  Sincronizar ahora") { syncFromRail() }
+        railStatus = railButton("●  Cuenta") {
+            toast(if (prefs.isLoggedIn()) "Cuenta conectada" else "Sin conectar")
         }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(48), dp(24), dp(48), dp(16))
-            addView(menuButton)
+        railLogin = railButton("▦  Vincular con QR") { showLogin() }
+        railLogout = railButton("⎋  Cerrar sesión") { logout() }
+
+        val rail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(COLOR_SURFACE)
+            setPadding(dp(16), dp(32), dp(16), dp(32))
             addView(TextView(this@MainActivity).apply {
                 text = "yt watchnext"
-                textSize = 26f
+                textSize = 22f
                 setTextColor(Color.WHITE)
-                setPadding(dp(24), 0, 0, 0)
+                setPadding(dp(8), 0, 0, dp(24))
             })
+            addView(railSync, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
+            addView(railStatus, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
+            addView(railLogin, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
+            addView(View(this@MainActivity), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(railLogout, LinearLayout.LayoutParams(MATCH, WRAP))
         }
 
-        countView = TextView(this).apply {
-            textSize = 16f
-            setTextColor(COLOR_MUTED)
-            setPadding(dp(16), 0, 0, 0)
-        }
-        val titleRow = LinearLayout(this).apply {
+        accountBadge = badge()
+        syncBadge = badge()
+        playerBadge = badge()
+        val badges = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(48), 0, dp(48), dp(16))
-            addView(TextView(this@MainActivity).apply {
-                text = "Seguir viendo"
-                textSize = 30f
-                setTextColor(Color.WHITE)
-            })
-            addView(countView)
+            addView(accountBadge)
+            addView(syncBadge, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(12) })
+            addView(playerBadge, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(12) })
         }
 
-        grid = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(40), 0, dp(40), dp(40))
+        heroTitle = TextView(this).apply {
+            textSize = 30f
+            setTextColor(Color.WHITE)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
         }
-        emptyView = TextView(this).apply {
-            text = "No quedan vídeos en Seguir viendo.\nAbre el menú para sincronizar o restaurar."
+        heroMeta = TextView(this).apply {
+            textSize = 16f
+            setTextColor(COLOR_MUTED)
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        heroBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = ColorStateList.valueOf(COLOR_RED)
+        }
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(COLOR_HERO)
+            setPadding(dp(32), dp(24), dp(32), dp(24))
+            addView(heroTitle)
+            addView(heroMeta)
+            addView(heroBar, LinearLayout.LayoutParams(MATCH, dp(6)))
+        }
+
+        sectionCount = TextView(this).apply {
             textSize = 18f
             setTextColor(COLOR_MUTED)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(80), 0, 0)
-            visibility = View.GONE
         }
+        val sectionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@MainActivity).apply {
+                text = "Seguir viendo"
+                textSize = 28f
+                setTextColor(Color.WHITE)
+            })
+            addView(sectionCount, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(16) })
+        }
+
+        listContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(24))
+        }
+
+        val hint = TextView(this).apply {
+            text = "◄ Menú   ▲ ▼ Navegar   ► Fijar o borrar   OK Reproducir"
+            textSize = 14f
+            setTextColor(COLOR_MUTED)
+            setPadding(0, dp(12), 0, 0)
+        }
+
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(grid)
-            addView(emptyView)
+            setPadding(dp(40), dp(24), dp(40), dp(16))
+            addView(badges)
+            addView(hero, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(16) })
+            addView(sectionRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(24) })
+            addView(
+                ScrollView(this@MainActivity).apply { addView(listContainer) },
+                LinearLayout.LayoutParams(MATCH, 0, 1f)
+            )
+            addView(hint)
         }
 
         return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(COLOR_BG)
-            addView(header)
-            addView(titleRow)
-            addView(
-                ScrollView(this@MainActivity).apply { addView(content) },
-                LinearLayout.LayoutParams(MATCH, 0, 1f)
-            )
+            addView(rail, LinearLayout.LayoutParams(dp(300), MATCH))
+            addView(content, LinearLayout.LayoutParams(0, MATCH, 1f))
         }
     }
 
-    private fun buildDrawer(): FrameLayout {
-        drawerStatus = TextView(this).apply {
-            textSize = 18f
-            setTextColor(Color.WHITE)
-        }
-        drawerSync = Button(this).apply {
-            text = "Sincronizar ahora"
-            setOnClickListener { syncFromDrawer() }
-        }
-        drawerResult = TextView(this).apply {
-            textSize = 16f
-            setTextColor(COLOR_MUTED)
-            setPadding(0, dp(8), 0, dp(8))
-        }
+    private fun railButton(label: String, onClick: () -> Unit): Button = Button(this).apply {
+        text = label
+        setAllCaps(false)
+        setOnClickListener { onClick() }
+    }
 
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(COLOR_CARD)
-            setPadding(dp(32), dp(40), dp(32), dp(40))
-            addView(TextView(this@MainActivity).apply {
-                text = "Menú"
-                textSize = 26f
-                setTextColor(Color.WHITE)
-            })
-            addView(drawerStatus, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(20) })
-            addView(drawerSync)
-            addView(drawerResult)
-            addView(Button(this@MainActivity).apply {
-                text = "Restaurar vídeos quitados"
-                setOnClickListener { restoreHidden() }
-            })
-            addView(Button(this@MainActivity).apply {
-                text = "Cerrar sesión"
-                setOnClickListener { logout() }
-            })
-            addView(Button(this@MainActivity).apply {
-                text = "Cerrar menú"
-                setOnClickListener { closeDrawer() }
-            })
-        }
+    private fun badge(): TextView = TextView(this).apply {
+        textSize = 14f
+        setTextColor(Color.WHITE)
+        setPadding(dp(14), dp(6), dp(14), dp(6))
+        background = pill()
+    }
 
-        val scrim = View(this).apply {
-            setBackgroundColor(0xB3000000.toInt())
-            setOnClickListener { closeDrawer() }
-        }
-
-        return FrameLayout(this).apply {
-            visibility = View.GONE
-            addView(scrim, matchParent())
-            addView(panel, FrameLayout.LayoutParams(dp(420), MATCH, Gravity.START))
-        }
+    private fun pill() = GradientDrawable().apply {
+        setColor(0x33FFFFFF)
+        cornerRadius = dp(20).toFloat()
     }
 
     // ---------- Inicio de sesión ----------
@@ -327,7 +336,7 @@ class MainActivity : AppCompatActivity() {
 
                 HistorySyncWorker.schedule(this@MainActivity)
                 showMain()
-                syncFromDrawer()
+                syncFromRail()
             } catch (e: Exception) {
                 qrView.visibility = View.GONE
                 codeView.text = "Error: ${e.message}"
@@ -338,86 +347,170 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Pantalla principal ----------
 
-        private fun refreshMain() {
+    private fun refreshMain() {
         val pinned = prefs.pinnedIds
         val all = sentItems()
-        // Fijados primero, en su orden original; el resto después
         val items = all.filter { it.id in pinned } + all.filter { it.id !in pinned }
-        countView.text = "${items.size} vídeos"
-        emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        val connected = prefs.isLoggedIn()
 
-        grid.removeAllViews()
-        items.chunked(3).forEach { chunk ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, 0, 0, dp(16))
-            }
-            chunk.forEach { entry ->
-                row.addView(
-                    buildCard(entry),
-                    LinearLayout.LayoutParams(0, WRAP, 1f).apply { setMargins(dp(8), 0, dp(8), 0) }
+        accountBadge.text = if (connected) "● Cuenta conectada" else "● Sin conectar"
+        syncBadge.text = "Última sincronización: ${prefs.lastSyncTime}"
+        playerBadge.text = "Reproductor: ${WatchNextManager.resolvePackage(this) ?: "automático"}"
+        railStatus.text = if (connected) "●  Cuenta conectada" else "●  Sin conectar"
+        sectionCount.text = "${items.size} vídeos"
+
+        listContainer.removeAllViews()
+        if (items.isEmpty()) {
+            listContainer.addView(TextView(this).apply {
+                text = "No quedan vídeos en Seguir viendo.\nSincroniza desde la barra lateral."
+                textSize = 18f
+                setTextColor(COLOR_MUTED)
+                setPadding(0, dp(48), 0, 0)
+            })
+            showHero(null)
+        } else {
+            items.forEach { entry ->
+                listContainer.addView(
+                    buildRow(entry),
+                    LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(16) }
                 )
             }
-            repeat(3 - chunk.size) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
-            }
-            grid.addView(row)
+            showHero(items.first())
         }
     }
 
-    private fun buildCard(e: SentEntry): LinearLayout {
-        val hue = (e.id.hashCode() and 0x7fffffff) % 360
-        val thumbColor = Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.6f, 0.45f))
+    private fun showHero(e: SentEntry?) {
+        if (e == null) {
+            heroTitle.text = "Sin vídeos"
+            heroMeta.text = ""
+            heroBar.progress = 0
+            return
+        }
+        val remainingMin = ((e.durationMs - e.positionMs) / 60000).coerceAtLeast(0)
+        val percent = if (e.durationMs > 0) {
+            (e.positionMs * 100 / e.durationMs).toInt().coerceIn(0, 100)
+        } else 0
+        heroTitle.text = e.title
+        heroMeta.text = "$percent% visto  •  $remainingMin min restantes"
+        heroBar.progress = percent
+    }
+
+    private fun buildRow(e: SentEntry): LinearLayout {
+        val pinned = e.id in prefs.pinnedIds
+        val expanded = expandedId == e.id
         val remainingMin = ((e.durationMs - e.positionMs) / 60000).coerceAtLeast(0)
         val fraction = if (e.durationMs > 0) {
             (e.positionMs.toFloat() / e.durationMs).coerceIn(0f, 1f)
         } else 0f
+        val hue = (e.id.hashCode() and 0x7fffffff) % 360
+        val thumbColor = Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.55f, 0.42f))
 
-        val thumb = View(this).apply { setBackgroundColor(thumbColor) }
-        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 1000
-            progress = (fraction * 1000).toInt()
-            progressTintList = ColorStateList.valueOf(COLOR_RED)
+        val thumbBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(View(this@MainActivity).apply { setBackgroundColor(thumbColor) },
+                LinearLayout.LayoutParams(dp(200), dp(112)))
+            addView(
+                ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 1000
+                    progress = (fraction * 1000).toInt()
+                    progressTintList = ColorStateList.valueOf(COLOR_RED)
+                },
+                LinearLayout.LayoutParams(dp(200), dp(4))
+            )
         }
 
-        return LinearLayout(this).apply {
+        val info = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = cardBackground(false)
-            setPadding(0, 0, 0, dp(12))
-            isFocusable = true
-            isClickable = true
-            addView(thumb, LinearLayout.LayoutParams(MATCH, dp(160)))
-            addView(bar, LinearLayout.LayoutParams(MATCH, dp(4)))
+            setPadding(dp(24), 0, dp(24), 0)
             addView(TextView(this@MainActivity).apply {
                 text = e.title
-                textSize = 18f
+                textSize = 20f
                 setTextColor(Color.WHITE)
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
-                setPadding(dp(16), dp(12), dp(16), 0)
             })
             addView(TextView(this@MainActivity).apply {
-                text = "$remainingMin min restantes"
-                textSize = 14f
-                setTextColor(COLOR_MUTED)
-                setPadding(dp(16), dp(4), dp(16), 0)
+                text = (if (pinned) "Fijado  •  " else "") + "$remainingMin min restantes"
+                textSize = 15f
+                setTextColor(if (pinned) COLOR_GOLD else COLOR_MUTED)
+                setPadding(0, dp(8), 0, 0)
             })
+        }
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = if (expanded) View.VISIBLE else View.GONE
+            addView(Button(this@MainActivity).apply {
+                text = if (pinned) "Desfijar" else "Fijar"
+                setAllCaps(false)
+                setOnClickListener { togglePin(e) }
+            })
+            addView(Button(this@MainActivity).apply {
+                text = "Borrar"
+                setAllCaps(false)
+                setOnClickListener { removeEntry(e) }
+            })
+        }
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = cardBackground(false)
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            isFocusable = true
+            isClickable = true
+            tag = e.id
+            addView(thumbBox)
+            addView(info, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(actions)
+
             setOnClickListener { openVideo(e) }
             setOnLongClickListener {
-                removeEntry(e)
+                expandedId = if (expandedId == e.id) null else e.id
+                refreshMain()
                 true
             }
             setOnFocusChangeListener { v, hasFocus ->
-                background = cardBackground(hasFocus)
-                val scale = if (hasFocus) 1.04f else 1f
+                v.background = cardBackground(hasFocus)
+                if (hasFocus) showHero(e)
+                val scale = if (hasFocus) 1.02f else 1f
                 v.animate().scaleX(scale).scaleY(scale).setDuration(150).start()
             }
+            setOnKeyListener { v, code, ev ->
+                if (ev?.action != KeyEvent.ACTION_DOWN || !v.isFocused) return@setOnKeyListener false
+                when (code) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        railSync.requestFocus()
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        expandedId = e.id
+                        refreshMain()
+                        listContainer.post { focusRow(e.id, actions = true) }
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+    }
+
+    private fun focusRow(id: String, actions: Boolean = false) {
+        for (i in 0 until listContainer.childCount) {
+            val row = listContainer.getChildAt(i) as? LinearLayout ?: continue
+            if (row.tag != id) continue
+            if (actions) {
+                (row.getChildAt(2) as? LinearLayout)?.getChildAt(0)?.requestFocus()
+            } else {
+                row.requestFocus()
+            }
+            return
         }
     }
 
     private fun cardBackground(focused: Boolean) = GradientDrawable().apply {
         setColor(COLOR_CARD)
-        cornerRadius = dp(12).toFloat()
+        cornerRadius = dp(16).toFloat()
         if (focused) setStroke(dp(3), Color.WHITE)
     }
 
@@ -429,67 +522,37 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun togglePin(e: SentEntry) {
+        val current = prefs.pinnedIds
+        prefs.pinnedIds = if (e.id in current) current - e.id else current + e.id
+        expandedId = null
+        refreshMain()
+        listContainer.post { focusRow(e.id) }
+    }
+
     private fun removeEntry(e: SentEntry) {
         scope.launch {
             withContext(Dispatchers.IO) { WatchNextManager.removeRow(this@MainActivity, e.id) }
             prefs.hiddenIds = prefs.hiddenIds + e.id
             prefs.pinnedIds = prefs.pinnedIds - e.id
             saveSent(sentItems().filter { it.id != e.id })
+            expandedId = null
             toast("Quitado de Seguir viendo")
             refreshMain()
+            listContainer.post { listContainer.getChildAt(0)?.requestFocus() }
         }
     }
 
-    private fun showOptions(e: SentEntry) {
-        val pinLabel = if (e.id in prefs.pinnedIds) "Quitar fijado" else "Fijar (no se borrará al terminarlo)"
-        android.app.AlertDialog.Builder(this)
-            .setTitle(e.title)
-            .setItems(arrayOf(pinLabel, "Quitar de Seguir viendo", "Cancelar")) { _, which ->
-                when (which) {
-                    0 -> togglePin(e)
-                    1 -> removeEntry(e)
-                }
-            }
-            .show()
-    }
+    // ---------- Sincronización y sesión ----------
 
-    private fun togglePin(e: SentEntry) {
-        val current = prefs.pinnedIds
-        prefs.pinnedIds = if (e.id in current) current - e.id else current + e.id
-        toast(if (e.id in prefs.pinnedIds) "Fijado" else "Ya no está fijado")
-        refreshMain()
-    }
-
-    // ---------- Menú lateral ----------
-
-    private fun openDrawer() {
-        refreshDrawer()
-        drawer.visibility = View.VISIBLE
-        drawerSync.requestFocus()
-    }
-
-    private fun closeDrawer() {
-        drawer.visibility = View.GONE
-        menuButton.requestFocus()
-    }
-
-    private fun refreshDrawer() {
-        val player = WatchNextManager.resolvePackage(this) ?: "automático"
-        drawerStatus.text =
-            "Cuenta: ${if (prefs.isLoggedIn()) "conectada" else "sin conectar"}\n" +
-            "Reproductor: $player\n" +
-            "Última sincronización: ${prefs.lastSyncTime}"
-    }
-
-    private fun syncFromDrawer() {
-        drawerSync.isEnabled = false
-        drawerSync.text = "Sincronizando…"
-        drawerResult.text = "Conectando con YouTube, espera un momento…"
+    private fun syncFromRail() {
+        railSync.isEnabled = false
+        railSync.text = "Sincronizando…"
         scope.launch {
-            drawerResult.text = doSync()
-            drawerSync.isEnabled = true
-            drawerSync.text = "Sincronizar ahora"
-            refreshDrawer()
+            val result = doSync()
+            railSync.isEnabled = true
+            railSync.text = "⟳  Sincronizar ahora"
+            toast(result)
             refreshMain()
         }
     }
@@ -501,18 +564,13 @@ class MainActivity : AppCompatActivity() {
         "Error: ${e.message}"
     }
 
-    private fun restoreHidden() {
-        prefs.hiddenIds = emptySet()
-        syncFromDrawer()
-    }
-
     private fun logout() {
         WorkManager.getInstance(this).cancelUniqueWork("yt_history_sync")
         scope.launch {
             withContext(Dispatchers.IO) { WatchNextManager.removeAll(this@MainActivity) }
             prefs.clearSession()
             prefs.lastSentJson = "[]"
-            closeDrawer()
+            expandedId = null
             showLogin()
         }
     }
