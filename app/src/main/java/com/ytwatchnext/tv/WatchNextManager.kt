@@ -30,12 +30,12 @@ object WatchNextManager {
         }
     }
 
-    fun syncRows(context: Context, items: List<HistoryItem>): List<HistoryItem> {
+    fun syncRows(context: Context, items: List<HistoryItem>, hidden: Set<String>): List<HistoryItem> {
         val resolver = context.contentResolver
         val rows = loadRows(context)
         val sent = mutableListOf<HistoryItem>()
 
-        for (item in items) {
+        for (item in items.filter { !it.finished && it.videoId !in hidden }) {
             val providerId = PREFIX + item.videoId
             val program = buildProgram(context, item, providerId)
             val rowId = rows[providerId]
@@ -50,13 +50,29 @@ object WatchNextManager {
             if (ok) sent += item
         }
 
-        val keep = items.map { PREFIX + it.videoId }.toSet()
-        rows.forEach { (providerId, rowId) ->
-            if (providerId.startsWith(PREFIX) && providerId !in keep) {
-                resolver.delete(ContentUris.withAppendedId(WN_URI, rowId), null, null)
-            }
+        // Solo se borran las filas de vídeos que YouTube marca como terminados.
+        for (item in items.filter { it.finished }) {
+            val rowId = rows[PREFIX + item.videoId] ?: continue
+            resolver.delete(ContentUris.withAppendedId(WN_URI, rowId), null, null)
         }
         return sent
+    }
+
+    // Quita una fila de Seguir viendo (no toca el historial de YouTube).
+    fun removeRow(context: Context, videoId: String): Boolean {
+        val rowId = loadRows(context)[PREFIX + videoId] ?: return false
+        return context.contentResolver.delete(ContentUris.withAppendedId(WN_URI, rowId), null, null) > 0
+    }
+
+    fun removeAll(context: Context): Int {
+        var removed = 0
+        for ((providerId, rowId) in loadRows(context)) {
+            if (!providerId.startsWith(PREFIX)) continue
+            if (context.contentResolver.delete(ContentUris.withAppendedId(WN_URI, rowId), null, null) > 0) {
+                removed++
+            }
+        }
+        return removed
     }
 
     private fun loadRows(context: Context): Map<String, Long> {
