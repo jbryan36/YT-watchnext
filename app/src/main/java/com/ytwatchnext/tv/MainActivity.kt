@@ -763,10 +763,13 @@ class MainActivity : AppCompatActivity() {
         (listContainer.getChildAt(0) as? LinearLayout)?.requestFocus()
     }
 
-    private fun cardBackground(focused: Boolean) = GradientDrawable().apply {
-        setColor(COLOR_CARD)
-        cornerRadius = dp(16).toFloat()
-        if (focused) setStroke(dp(3), Color.WHITE)
+    private fun cardBackground(focused: Boolean): Drawable {
+        val shape = GradientDrawable().apply {
+            setColor(COLOR_CARD)
+            cornerRadius = dp(16).toFloat()
+            if (focused) setStroke(dp(3), Color.WHITE)
+        }
+        return InsetDrawable(shape, dp(3))
     }
 
     private fun roundedButtonBg(): StateListDrawable {
