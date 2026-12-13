@@ -82,7 +82,13 @@ object YouTubeHistorySync {
         val sent = WatchNextManager.syncRows(context, items, prefs.hiddenIds)
         prefs.lastSyncTime = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date())
         prefs.lastSentJson = JSONArray(
-            sent.map { JSONObject().put("id", it.videoId).put("title", it.title) }
+            sent.map {
+                JSONObject()
+                    .put("id", it.videoId)
+                    .put("title", it.title)
+                    .put("pos", it.positionMs)
+                    .put("dur", it.durationMs)
+            }
         ).toString()
         return sent
     }
