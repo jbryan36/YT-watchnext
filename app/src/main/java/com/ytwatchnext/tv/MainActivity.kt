@@ -760,6 +760,18 @@ class MainActivity : AppCompatActivity() {
         if (focused) setStroke(dp(3), Color.WHITE)
     }
 
+    private fun roundedButtonBg(): StateListDrawable {
+        fun shape(fill: Int, focused: Boolean) = GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(16).toFloat()
+            if (focused) setStroke(dp(3), Color.WHITE)
+        }
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), shape(0xFF3A4150.toInt(), true))
+            addState(intArrayOf(), shape(0xFF2A2F3A.toInt(), false))
+        }
+    }
+
     private fun openVideo(e: SentEntry) {
         startActivity(
             Intent(this, OpenVideoActivity::class.java)
