@@ -282,6 +282,11 @@ class MainActivity : AppCompatActivity() {
             addView(heroThumbView, FrameLayout.LayoutParams(MATCH, MATCH))
             addView(heroScrim, FrameLayout.LayoutParams(MATCH, MATCH))
             addView(heroTextBox, FrameLayout.LayoutParams(MATCH, WRAP))
+            clipToOutline = true
+            background = GradientDrawable().apply {
+               setColor(COLOR_HERO)
+               cornerRadius = dp(16).toFloat()
+            }
         }
 
         sectionCount = TextView(this).apply {
