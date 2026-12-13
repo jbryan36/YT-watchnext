@@ -23,7 +23,7 @@ data class HistoryItem(
 )
 
 object YouTubeHistorySync {
-    private const val BROWSE_URL = "https://youtube.com"
+    private const val BROWSE_URL = "https://www.youtube.com/youtubei/v1/browse"
     private const val FINISHED_PERCENT = 95
     private const val MAX_ITEMS = 20
 
@@ -42,7 +42,7 @@ object YouTubeHistorySync {
         return t.accessToken
     }
 
-    suspend fun fetchHistory(accessToken: String): List<HistoryItem> = withContext(Dispatchers.IO) {
+        suspend fun fetchHistory(accessToken: String): List<HistoryItem> = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put(
                 "context",
@@ -59,15 +59,19 @@ object YouTubeHistorySync {
         val req = Request.Builder()
             .url(BROWSE_URL)
             .header("Authorization", "Bearer $accessToken")
-            .header("X-YouTube-Client-Name", "85")
+            .header("X-YouTube-Client-Name", "7")
             .header("X-YouTube-Client-Version", "7.20240101.00.00")
-            .header("Origin", "https://youtube.com")
             .post(payload.toRequestBody(JSON_TYPE))
             .build()
 
         http.newCall(req).execute().use { resp ->
             val text = resp.body?.string().orEmpty()
-            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code} al leer el historial")
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("HTTP ${resp.code}: ${text.take(120)}")
+            }
+            if (text.trimStart().startsWith("<")) {
+                throw IllegalStateException("HTTP ${resp.code}, respuesta HTML: ${text.take(120)}")
+            }
             parse(JSONObject(text))
         }
     }
@@ -96,7 +100,7 @@ object YouTubeHistorySync {
             found[id] = HistoryItem(
                 videoId = id,
                 title = title,
-                thumbnailUrl = "https://ytimg.com",
+                thumbnailUrl = "https://i.ytimg.com/vi/$id/hqdefault.jpg",
                 durationMs = durationMs,
                 positionMs = durationMs * percent / 100,
                 finished = percent >= FINISHED_PERCENT
