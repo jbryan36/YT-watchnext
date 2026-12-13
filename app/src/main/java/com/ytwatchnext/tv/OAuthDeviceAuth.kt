@@ -28,8 +28,8 @@ object OAuthDeviceAuth {
     const val CLIENT_SECRET = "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"
     const val SCOPE = "https://googleapis.com"
 
-    private const val DEVICE_CODE_URL = "https://googleapis.com/device/code"
-    private const val TOKEN_URL = "https://googleapis.com/token"
+    private const val DEVICE_CODE_URL = "https://oauth2.googleapis.com/device/code"
+    private const val TOKEN_URL = "https://oauth2.googleapis.com/token"
     private const val GRANT_DEVICE = "urn:ietf:params:oauth:grant-type:device_code"
 
     private val http = OkHttpClient()
