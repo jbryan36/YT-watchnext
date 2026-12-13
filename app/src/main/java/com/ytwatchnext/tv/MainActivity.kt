@@ -309,7 +309,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------- Barra lateral: iconos, etiquetas y estado ----------
+    // ---------- Barra lateral ----------
 
     private fun addRailItem(icon: String, label: String, onClick: () -> Unit): RailItem {
         val iconView = TextView(this).apply {
@@ -374,7 +374,6 @@ class MainActivity : AppCompatActivity() {
         railRoot.requestLayout()
     }
 
-    // Icono de sincronizar: gira mientras dura la sincronización
     private fun setSyncing(on: Boolean) {
         val icon = railSyncItem.icon
         if (on) {
@@ -392,269 +391,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Punto de estado: verde con cuenta conectada, rojo sin conectar
-    private fun updateStatusIcon() {
-        val connected = prefs.isLoggedIn()
-        val color = if (connected) COLOR_OK else COLOR_BAD
-        railStatusItem.icon.setTextColor(color)
-        railStatusItem.label.text = if (connected) "Conectada" else "Desconectada"
-        railStatusItem.label.setTextColor(color)
-    }
-
-    private fun badge(): TextView = TextView(this).apply {
-        textSize = 14f
-        setTextColor(Color.WHITE)
-        setPadding(dp(14), dp(6), dp(14), dp(6))
-        background = pill()
-    }
-
-    private fun pill() = GradientDrawable().apply {
-        setColor(0x33FFFFFF)
-        cornerRadius = dp(20).toFloat()
-    }
-
-    // ---------- Inicio de sesión ----------
-
-    private fun startLogin() {
-        if (!OAuthDeviceAuth.isConfigured()) {
-            codeView.text = "Falta configurar CLIENT_ID y CLIENT_SECRET"
-            return
-        }
-        retryButton.visibility = View.GONE
-        qrView.visibility = View.GONE
-        codeView.text = "Preparando código…"
-
-        scope.launch {
-            try {
-                val dc = OAuthDeviceAuth.requestDeviceCode()
-                val bmp = withContext(Dispatchers.Default) {
-                    makeQrBitmap("${dc.verificationUrl}?user_code=${dc.userCode}", 600)
-                }
-                qrView.setImageBitmap(bmp)
-                qrView.visibility = View.VISIBLE
-                codeView.text = dc.userCode
-
-                val t = OAuthDeviceAuth.pollForTokens(dc)
-                prefs.accessToken = t.accessToken
-                prefs.refreshToken = t.refreshToken ?: prefs.refreshToken
-                prefs.tokenExpiry = System.currentTimeMillis() + t.expiresInSec * 1000
-
-                HistorySyncWorker.schedule(this@MainActivity)
-                showMain()
-                syncFromRail()
-            } catch (e: Exception) {
-                qrView.visibility = View.GONE
-                codeView.text = "Error: ${e.message}"
-                retryButton.visibility = View.VISIBLE
-            }
-        }
-    }
-
-    // ---------- Pantalla principal ----------
-
-    private fun refreshMain() {
-        val pinned = prefs.pinnedIds
-        val all = sentItems()
-        val items = all.filter { it.id in pinned } + all.filter { it.id !in pinned }
-        val connected = prefs.isLoggedIn()
-
-        accountBadge.text = if (connected) "● Cuenta conectada" else "● Sin conectar"
-        syncBadge.text = "Última sincronización: ${prefs.lastSyncTime}"
-        playerBadge.text = "Reproductor: ${WatchNextManager.resolvePackage(this) ?: "automático"}"
-        updateStatusIcon()
-        sectionCount.text = "${items.size} vídeos"
-
-        listContainer.removeAllViews()
-        if (items.isEmpty()) {
-            listContainer.addView(TextView(this).apply {
-                text = "No quedan vídeos en Seguir viendo.\nSincroniza desde la barra lateral."
-                textSize = 18f
-                setTextColor(COLOR_MUTED)
-                setPadding(0, dp(48), 0, 0)
-            })
-            showHero(null)
-        } else {
-            items.forEach { entry ->
-                listContainer.addView(
-                    buildRow(entry),
-                    LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(16) }
-                )
-            }
-            showHero(items.first())
-        }
-    }
-
-    private fun showHero(e: SentEntry?) {
-        if (e == null) {
-            heroTitle.text = "Sin vídeos"
-            heroMeta.text = ""
-            heroBar.progress = 0
-            return
-        }
-        val remainingMin = ((e.durationMs - e.positionMs) / 60000).coerceAtLeast(0)
-        val percent = if (e.durationMs > 0) {
-            (e.positionMs * 100 / e.durationMs).toInt().coerceIn(0, 100)
-        } else 0
-        heroTitle.text = e.title
-        heroMeta.text = "$percent% visto  •  $remainingMin min restantes"
-        heroBar.progress = percent
-    }
-
-    private fun buildRow(e: SentEntry): LinearLayout {
-        val pinned = e.id in prefs.pinnedIds
-        val expanded = expandedId == e.id
-        val remainingMin = ((e.durationMs - e.positionMs) / 60000).coerceAtLeast(0)
-        val fraction = if (e.durationMs > 0) {
-            (e.positionMs.toFloat() / e.durationMs).coerceIn(0f, 1f)
-        } else 0f
-        val hue = (e.id.hashCode() and 0x7fffffff) % 360
-        val thumbColor = Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.55f, 0.42f))
-
-        val thumbBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            isFocusable = false
-            addView(View(this@MainActivity).apply { setBackgroundColor(thumbColor) },
-                LinearLayout.LayoutParams(dp(200), dp(112)))
-            addView(
-                ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    max = 1000
-                    progress = (fraction * 1000).toInt()
-                    progressTintList = ColorStateList.valueOf(COLOR_RED)
-                },
-                LinearLayout.LayoutParams(dp(200), dp(4))
-            )
-        }
-
-        val info = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            isFocusable = false
-            setPadding(dp(24), 0, dp(24), 0)
-            addView(TextView(this@MainActivity).apply {
-                text = e.title
-                textSize = 20f
-                setTextColor(Color.WHITE)
-                  setTextColor(Color.WHITE)
-            })
-            addView(sectionCount, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(16) })
-        }
-
-        listContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(8), 0, dp(24))
-        }
-
-        val hint = TextView(this).apply {
-            text = "◄ Menú   ▲ ▼ Navegar   ► Fijar o borrar   OK Reproducir"
-            textSize = 14f
-            setTextColor(COLOR_MUTED)
-            setPadding(0, dp(12), 0, 0)
-        }
-
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(40), dp(24), dp(40), dp(16))
-            addView(badges)
-            addView(hero, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(16) })
-            addView(sectionRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(24) })
-            addView(
-                ScrollView(this@MainActivity).apply { addView(listContainer) },
-                LinearLayout.LayoutParams(MATCH, 0, 1f)
-            )
-            addView(hint)
-        }
-
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(COLOR_BG)
-            addView(railRoot, LinearLayout.LayoutParams(dp(96), MATCH))
-            addView(content, LinearLayout.LayoutParams(0, MATCH, 1f))
-        }
-    }
-
-    // ---------- Barra lateral: iconos, etiquetas y estado ----------
-
-    private fun addRailItem(icon: String, label: String, onClick: () -> Unit): RailItem {
-        val iconView = TextView(this).apply {
-            text = icon
-            textSize = 22f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-        }
-        val labelView = TextView(this).apply {
-            text = label
-            textSize = 17f
-            setTextColor(Color.WHITE)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            visibility = View.GONE
-            setPadding(dp(12), 0, 0, 0)
-        }
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(14), dp(12), dp(14))
-            background = railBackground(false)
-            isFocusable = true
-            isClickable = true
-            addView(iconView, LinearLayout.LayoutParams(dp(44), dp(44)))
-            addView(labelView, LinearLayout.LayoutParams(WRAP, WRAP))
-            setOnClickListener { onClick() }
-            setOnFocusChangeListener { v, hasFocus ->
-                v.background = railBackground(hasFocus)
-                updateRailFocus()
-            }
-            setOnKeyListener { _, code, ev ->
-                if (ev?.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    focusFirstRow()
-                    true
-                } else false
-            }
-        }
-        val item = RailItem(row, iconView, labelView)
-        railItems.add(item)
-        return item
-    }
-
-    private fun railBackground(focused: Boolean) = GradientDrawable().apply {
-        setColor(if (focused) 0xFF2A2F3A.toInt() else 0xFF1C2029.toInt())
-        cornerRadius = dp(16).toFloat()
-        if (focused) setStroke(dp(3), Color.WHITE)
-    }
-
-    private fun updateRailFocus() {
-        railRoot.post {
-            val anyFocus = railItems.any { it.view.hasFocus() }
-            if (anyFocus != railExpanded) setRailExpanded(anyFocus)
-        }
-    }
-
-    private fun setRailExpanded(expanded: Boolean) {
-        railExpanded = expanded
-        railItems.forEach { it.label.visibility = if (expanded) View.VISIBLE else View.GONE }
-        railTitle.visibility = if (expanded) View.VISIBLE else View.GONE
-        railRoot.layoutParams = LinearLayout.LayoutParams(dp(if (expanded) 300 else 96), MATCH)
-        railRoot.requestLayout()
-    }
-
-    // Icono de sincronizar: gira mientras dura la sincronización
-    private fun setSyncing(on: Boolean) {
-        val icon = railSyncItem.icon
-        if (on) {
-            if (spinner == null) {
-                spinner = ObjectAnimator.ofFloat(icon, View.ROTATION, 0f, 360f).apply {
-                    duration = 900
-                    repeatCount = ObjectAnimator.INFINITE
-                    interpolator = LinearInterpolator()
-                }
-            }
-            spinner?.start()
-        } else {
-            spinner?.cancel()
-            icon.rotation = 0f
-        }
-    }
-
-    // Punto de estado: verde con cuenta conectada, rojo sin conectar
     private fun updateStatusIcon() {
         val connected = prefs.isLoggedIn()
         val color = if (connected) COLOR_OK else COLOR_BAD
@@ -868,7 +604,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Muestra los botones solo en la fila indicada y los oculta en el resto
     private fun collapseActions(keepId: String?) {
         for (i in 0 until listContainer.childCount) {
             val row = listContainer.getChildAt(i) as? LinearLayout ?: continue
@@ -877,7 +612,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Pasa a los botones de la fila sin reconstruir la lista
     private fun expandRow(id: String) {
         expandedId = id
         collapseActions(id)
@@ -925,6 +659,8 @@ class MainActivity : AppCompatActivity() {
         refreshMain()
         listContainer.post { focusRow(e.id) }
     }
+
+    // ---------- Quitar y deshacer ----------
 
     private fun removeEntry(e: SentEntry) {
         val wasPinned = e.id in prefs.pinnedIds
@@ -1111,7 +847,7 @@ class MainActivity : AppCompatActivity() {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
         for (x in 0 until size) {
             for (y in 0 until size) {
-                bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+              bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
             }
         }
         return bmp
