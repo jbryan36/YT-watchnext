@@ -646,21 +646,6 @@ class MainActivity : AppCompatActivity() {
         pinBtn.setOnKeyListener(leftToClose)
         deleteBtn.setOnKeyListener(leftToClose)
 
-        // Oculta los botones y devuelve el foco al vídeo
-        val closeActions = {
-            expandedId = null
-            collapseActions(null)
-            focusRow(e.id)
-        }
-        val leftToClose = View.OnKeyListener { _, code, ev ->
-            if (ev?.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_LEFT) {
-                closeActions()
-                true
-            } else false
-        }
-        pinBtn.setOnKeyListener(leftToClose)
-        deleteBtn.setOnKeyListener(leftToClose)
-
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
