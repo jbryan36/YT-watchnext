@@ -32,13 +32,12 @@ object WatchNextManager {
 
     fun syncRows(context: Context, items: List<HistoryItem>): List<HistoryItem> {
         val resolver = context.contentResolver
-        val program = buildProgram(context, item, providerId)
         val rows = loadRows(context)
         val sent = mutableListOf<HistoryItem>()
 
         for (item in items) {
             val providerId = PREFIX + item.videoId
-            val program = buildProgram(item, pkg, providerId)
+            val program = buildProgram(context, item, providerId)
             val rowId = rows[providerId]
             val ok = if (rowId == null) {
                 resolver.insert(WN_URI, program.toContentValues()) != null
@@ -73,7 +72,7 @@ object WatchNextManager {
         return map
     }
 
-        private fun buildProgram(context: Context, item: HistoryItem, providerId: String): WatchNextProgram {
+    private fun buildProgram(context: Context, item: HistoryItem, providerId: String): WatchNextProgram {
         val intent = Intent(context, OpenVideoActivity::class.java)
             .putExtra(OpenVideoActivity.EXTRA_VIDEO_ID, item.videoId)
             .putExtra(OpenVideoActivity.EXTRA_SECONDS, item.positionMs / 1000)
