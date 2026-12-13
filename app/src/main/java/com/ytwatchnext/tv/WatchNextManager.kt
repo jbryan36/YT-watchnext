@@ -1,5 +1,6 @@
 package com.ytwatchnext.tv
 
+import android.util.Log
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,8 @@ object WatchNextManager {
     private const val PREFIX = "yt:"
     private val WN_URI: Uri = TvContractCompat.WatchNextPrograms.CONTENT_URI
 
+    private const val TAG = "YTWatchNext"
+
     fun resolvePackage(context: Context): String? {
         val pm = context.packageManager
         return PACKAGE_PRIORITY.firstOrNull { pkg ->
@@ -32,7 +35,7 @@ object WatchNextManager {
 
     fun syncRows(context: Context, items: List<HistoryItem>, hidden: Set<String>): List<HistoryItem> {
         val resolver = context.contentResolver
-        val rows = loadRows(context)
+        val rows = loadRows(context), Log.d(TAG, "borrando ${item.videoId} porque está terminado")
         val sent = mutableListOf<HistoryItem>()
 
         for (item in items.filter { !it.finished && it.videoId !in hidden }) {
@@ -53,6 +56,7 @@ object WatchNextManager {
         // Solo se borran las filas de vídeos que YouTube marca como terminados.
         for (item in items.filter { it.finished }) {
             val rowId = rows[PREFIX + item.videoId] ?: continue
+            Log.d(TAG, "borrando ${item.videoId} porque está terminado")
             resolver.delete(ContentUris.withAppendedId(WN_URI, rowId), null, null)
         }
         return sent
