@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val ytClientSecret: String = System.getenv("YT_CLIENT_SECRET") ?: ""
+
 android {
     namespace = "com.ytwatchnext.tv"
     compileSdk = 34
@@ -14,6 +16,11 @@ android {
         val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = runNumber
         versionName = "1.0.$runNumber"
+        buildConfigField("String", "CLIENT_SECRET", "\"$ytClientSecret\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
