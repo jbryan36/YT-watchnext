@@ -300,6 +300,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         listContainer = LinearLayout(this).apply {
+            clipChildren = false
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(8), 0, dp(24))
         }
