@@ -74,6 +74,12 @@ object WatchNextManager {
         return context.contentResolver.delete(ContentUris.withAppendedId(WN_URI, rowId), null, null) > 0
     }
 
+        // Vuelve a escribir la fila de un vídeo que se acaba de quitar
+    fun restoreRow(context: Context, item: HistoryItem): Boolean {
+        val program = buildProgram(context, item, PREFIX + item.videoId)
+        return context.contentResolver.insert(WN_URI, program.toContentValues()) != null
+    }
+
     fun removeAll(context: Context): Int {
         var removed = 0
         for ((providerId, rowId) in loadRows(context)) {
