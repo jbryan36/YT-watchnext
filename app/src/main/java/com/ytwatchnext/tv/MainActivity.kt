@@ -126,21 +126,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (mainPanel.visibility == View.VISIBLE && keyCode == KeyEvent.KEYCODE_MENU) {
-            railSyncItem.view.requestFocus()
+            if (drawerOpen) closeDrawer() else openDrawer(null)
             return true
         }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onBackPressed() {
-        val id = expandedId
-        if (mainPanel.visibility == View.VISIBLE && id != null) {
-            expandedId = null
-            collapseActions(null)
-            focusRow(id)
-        } else {
-            super.onBackPressed()
-        }
+        if (drawerOpen) closeDrawer() else super.onBackPressed()
     }
 
     // ---------- Pantallas ----------
@@ -155,7 +148,7 @@ class MainActivity : AppCompatActivity() {
         loginPanel.visibility = View.GONE
         mainPanel.visibility = View.VISIBLE
         refreshMain()
-        railSyncItem.view.requestFocus()
+        openDrawer(null)
     }
 
     private fun buildLoginPanel(): LinearLayout {
