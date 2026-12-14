@@ -662,43 +662,6 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        val pinBtn = Button(this).apply {
-            text = if (pinned) "Desfijar" else "Fijar"
-            setAllCaps(false)
-            background = roundedButtonBg()
-            setOnClickListener { togglePin(e) }
-        }
-        val deleteBtn = Button(this).apply {
-            text = "Borrar"
-            setAllCaps(false)
-            background = roundedButtonBg()
-            setOnClickListener { removeEntry(e) }
-        }
-
-        // Oculta los botones y devuelve el foco al vídeo
-        val closeActions = {
-            expandedId = null
-            collapseActions(null)
-            focusRow(e.id)
-        }
-        val leftToClose = View.OnKeyListener { _, code, ev ->
-            if (ev?.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_LEFT) {
-                closeActions()
-                true
-            } else false
-        }
-        pinBtn.setOnKeyListener(leftToClose)
-        deleteBtn.setOnKeyListener(leftToClose)
-
-        val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            isFocusable = false
-            visibility = if (expanded) View.VISIBLE else View.GONE
-            addView(pinBtn, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(10) })
-            addView(deleteBtn, LinearLayout.LayoutParams(WRAP, WRAP))
-        }
-
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -709,23 +672,20 @@ class MainActivity : AppCompatActivity() {
             tag = e.id
             addView(thumbBox)
             addView(info, LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(actions)
 
             setOnClickListener { openVideo(e) }
             setOnLongClickListener {
-                expandRow(e.id)
+                openDrawer(e)
                 true
             }
             setOnFocusChangeListener { v, hasFocus ->
                 v.background = cardBackground(hasFocus)
                 if (hasFocus) {
+                    lastFocusedVideoId = e.id
                     showHero(e)
-                    if (expandedId != e.id) {
-                        expandedId = null
-                        collapseActions(null)
-                    }
                 }
             }
+        }
             setOnKeyListener { v, code, ev ->
                 if (ev?.action != KeyEvent.ACTION_DOWN || !v.isFocused) return@setOnKeyListener false
                 when (code) {
