@@ -210,38 +210,60 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildMainPanel(): LinearLayout {
         railSyncItem = addRailItem("⟳", "Sincronizar ahora") { syncFromRail() }
+        railPinItem = addRailItem("☆", "Fijar") {
+            val v = pendingVideo
+            closeDrawer()
+            v?.let { togglePin(it) }
+        }
+        railDeleteItem = addRailItem("✕", "Borrar") {
+            val v = pendingVideo
+            closeDrawer()
+            v?.let { removeEntry(it) }
+        }
+        railSyncItem = addRailItem("⟳", "Sincronizar ahora") {
+            closeDrawer()
+            syncFromRail()
+        }
         railStatusItem = addRailItem("●", "Cuenta") {
             showPopup(if (prefs.isLoggedIn()) "Cuenta conectada" else "Sin conectar")
         }
-        railLoginItem = addRailItem("▦", "Vincular con QR") { showLogin() }
-        railLogoutItem = addRailItem("⎋", "Cerrar sesión") { logout() }
+        railLoginItem = addRailItem("▦", "Vincular con QR") {
+            closeDrawer()
+            showLogin()
+        }
+        railLogoutItem = addRailItem("⎋", "Cerrar sesión") {
+            closeDrawer()
+            logout()
+        }
 
         railTitle = TextView(this).apply {
             text = "yt watchnext"
             textSize = 22f
             setTextColor(Color.WHITE)
             setPadding(dp(8), 0, 0, dp(24))
-            visibility = View.GONE
         }
 
         railRoot = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(COLOR_SURFACE)
-            setPadding(dp(14), dp(32), dp(14), dp(32))
+            setPadding(dp(16), dp(32), dp(16), dp(32))
             addView(railTitle)
+            addView(railPinItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
+            addView(railDeleteItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
             addView(railSyncItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
             addView(railStatusItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
             addView(railLoginItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
             addView(View(this@MainActivity), LinearLayout.LayoutParams(MATCH, 0, 1f))
             addView(railLogoutItem.view, LinearLayout.LayoutParams(MATCH, WRAP))
+            visibility = View.GONE
+            translationX = -drawerWidth.toFloat()
         }
 
-        railRoot.background = GradientDrawable().apply {
-            setColor(COLOR_SURFACE)
-            cornerRadius = dp(24).toFloat()
+        railScrim = View(this).apply {
+            setBackgroundColor(0x88000000.toInt())
+            visibility = View.GONE
+            setOnClickListener { closeDrawer() }
         }
-        railRoot.clipToOutline = true
-        setRailExpanded(false)
 
         accountBadge = badge()
         syncBadge = badge()
@@ -321,7 +343,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, dp(8), 0, dp(24))
         }
 
-                val hint = TextView(this).apply {
+        val hint = TextView(this).apply {
             text = "◄ Menú   ▲ ▼ Navegar   ► Fijar o borrar   OK Reproducir"
             textSize = 14f
             setTextColor(COLOR_MUTED)
@@ -349,11 +371,11 @@ class MainActivity : AppCompatActivity() {
                         addView(hint, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(12) })
         }
 
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        return FrameLayout(this).apply {
             setBackgroundColor(COLOR_BG)
-            addView(railRoot, LinearLayout.LayoutParams(dp(96), MATCH).apply { setMargins(dp(12), dp(12), 0, dp(12)) })
-            addView(content, LinearLayout.LayoutParams(0, MATCH, 1f))
+            addView(content, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(railScrim, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(railRoot, FrameLayout.LayoutParams(drawerWidth, MATCH, Gravity.START))
         }
     }
 
