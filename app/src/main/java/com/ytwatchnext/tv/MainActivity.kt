@@ -300,21 +300,125 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(32), dp(24), dp(32), dp(24))
             addView(heroTitle)
+private fun buildMainPanel(): FrameLayout {
+        // ----- Menú lateral (oculto por defecto) -----
+        railPinItem = addRailItem("☆", "Fijar") {
+            val v = pendingVideo
+            closeDrawer()
+            if (v != null) togglePin(v)
+        }
+        railDeleteItem = addRailItem("✕", "Borrar") {
+            val v = pendingVideo
+            closeDrawer()
+            if (v != null) removeEntry(v)
+        }
+        railSyncItem = addRailItem("⟳", "Sincronizar ahora") {
+            closeDrawer()
+            syncFromRail()
+        }
+        railStatusItem = addRailItem("●", "Cuenta") {
+            showPopup(if (prefs.isLoggedIn()) "Cuenta conectada" else "Sin conectar")
+        }
+        railLoginItem = addRailItem("▦", "Vincular con QR") {
+            closeDrawer()
+            showLogin()
+        }
+        railLogoutItem = addRailItem("⎋", "Cerrar sesión") {
+            closeDrawer()
+            logout()
+        }
+
+        railTitle = TextView(this).apply {
+            text = "yt watchnext"
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            setPadding(dp(8), 0, 0, dp(24))
+        }
+
+        railScrim = View(this).apply {
+            setBackgroundColor(0x88000000.toInt())
+            visibility = View.GONE
+            setOnClickListener { closeDrawer() }
+        }
+
+        railRoot = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(COLOR_SURFACE)
+                cornerRadius = dp(24).toFloat()
+            }
+            clipToOutline = true
+            setPadding(dp(16), dp(32), dp(16), dp(32))
+            addView(railTitle)
+            addView(railPinItem.view, itemParams())
+            addView(railDeleteItem.view, itemParams())
+            addView(railSyncItem.view, itemParams())
+            addView(railStatusItem.view, itemParams())
+            addView(railLoginItem.view, itemParams())
+            addView(View(this@MainActivity), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(railLogoutItem.view, LinearLayout.LayoutParams(MATCH, WRAP))
+            visibility = View.GONE
+            translationX = -drawerWidth.toFloat()
+        }
+
+        // ----- Cabecera de estado -----
+        accountBadge = badge()
+        syncBadge = badge()
+        playerBadge = badge()
+        val badges = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(accountBadge)
+            addView(syncBadge, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(12) })
+            addView(playerBadge, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(12) })
+        }
+
+        // ----- Hero -----
+        heroTitle = TextView(this).apply {
+            textSize = 30f
+            setTextColor(Color.WHITE)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        heroMeta = TextView(this).apply {
+            textSize = 16f
+            setTextColor(COLOR_MUTED)
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        heroBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = ColorStateList.valueOf(COLOR_RED)
+        }
+        heroThumbView = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundColor(COLOR_HERO)
+        }
+        val heroScrim = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xF014080A.toInt(), 0xC814080A.toInt(), 0x7314080A.toInt())
+            )
+        }
+        val heroTextBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(28), dp(18), dp(28), dp(18))
+            addView(heroTitle)
             addView(heroMeta)
             addView(heroBar, LinearLayout.LayoutParams(MATCH, dp(6)))
         }
-
         val hero = FrameLayout(this).apply {
-            addView(heroThumbView, FrameLayout.LayoutParams(MATCH, MATCH))
-            addView(heroScrim, FrameLayout.LayoutParams(MATCH, MATCH))
-            addView(heroTextBox, FrameLayout.LayoutParams(MATCH, WRAP))
             clipToOutline = true
             background = GradientDrawable().apply {
-               setColor(COLOR_HERO)
-               cornerRadius = dp(16).toFloat()
+                setColor(COLOR_HERO)
+                cornerRadius = dp(16).toFloat()
             }
+            addView(heroThumbView, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(heroScrim, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(heroTextBox, FrameLayout.LayoutParams(MATCH, MATCH))
         }
 
+        // ----- Lista -----
         sectionCount = TextView(this).apply {
             textSize = 18f
             setTextColor(COLOR_MUTED)
@@ -331,13 +435,19 @@ class MainActivity : AppCompatActivity() {
         }
 
         listContainer = LinearLayout(this).apply {
-            clipChildren = false
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(8), 0, dp(24))
+            clipChildren = false
+        }
+
+        val listScroll = ScrollView(this).apply {
+            clipChildren = false
+            clipToPadding = false
+            addView(listContainer)
         }
 
         val hint = TextView(this).apply {
-            text = "◄ Menú   ▲ ▼ Navegar   ► Fijar o borrar   OK Reproducir"
+            text = "◄ Menú   ▲ ▼ Navegar   OK Reproducir   Mantener OK: fijar o borrar"
             textSize = 14f
             setTextColor(COLOR_MUTED)
             setPadding(dp(20), dp(10), dp(20), dp(10))
@@ -353,15 +463,8 @@ class MainActivity : AppCompatActivity() {
             addView(badges)
             addView(hero, LinearLayout.LayoutParams(MATCH, heroHeight).apply { topMargin = dp(12) })
             addView(sectionRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(24) })
-            addView(
-                ScrollView(this@MainActivity).apply {
-                    clipChildren = false
-                    clipToPadding = false
-                    addView(listContainer)
-                },
-                LinearLayout.LayoutParams(MATCH, 0, 1f)
-            )
-                        addView(hint, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(12) })
+            addView(listScroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(hint, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(12) })
         }
 
         return FrameLayout(this).apply {
