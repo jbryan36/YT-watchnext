@@ -419,21 +419,36 @@ class MainActivity : AppCompatActivity() {
         if (focused) setStroke(dp(3), Color.WHITE)
     }
 
-    private fun updateRailFocus() {
+    private fun openDrawer(video: SentEntry? = null) {
+        pendingVideo = video
+        val show = if (video != null) View.VISIBLE else View.GONE
+        railPinItem.view.visibility = show
+        railDeleteItem.view.visibility = show
+        if (video != null) {
+            railPinItem.label.text = if (video.id in prefs.pinnedIds) "Desfijar" else "Fijar"
+        }
+        drawerOpen = true
+        railRoot.animate().cancel()
+        railScrim.visibility = View.VISIBLE
+        railRoot.visibility = View.VISIBLE
+        railRoot.animate().translationX(0f).setDuration(220).start()
         railRoot.post {
-            val anyFocus = railItems.any { it.view.hasFocus() }
-            if (anyFocus != railExpanded) setRailExpanded(anyFocus)
+            (if (video != null) railPinItem else railSyncItem).view.requestFocus()
         }
     }
 
-    private fun setRailExpanded(expanded: Boolean) {
-        railExpanded = expanded
-        railItems.forEach { it.label.visibility = if (expanded) View.VISIBLE else View.GONE }
-        railTitle.visibility = if (expanded) View.VISIBLE else View.GONE
-        railRoot.layoutParams = LinearLayout.LayoutParams(dp(if (expanded) 300 else 96), MATCH).apply {
-            setMargins(dp(12), dp(12), 0, dp(12))
-                }
-        railRoot.requestLayout()
+    private fun closeDrawer() {
+        if (!drawerOpen) return
+        drawerOpen = false
+        railRoot.animate().cancel()
+        railRoot.animate().translationX(-drawerWidth.toFloat()).setDuration(200).withEndAction {
+            railRoot.visibility = View.GONE
+            railScrim.visibility = View.GONE
+        }.start()
+        listContainer.post {
+            val id = lastFocusedVideoId
+            if (id == null || !focusRow(id)) focusFirstRow()
+        }
     }
 
     private fun setSyncing(on: Boolean) {
