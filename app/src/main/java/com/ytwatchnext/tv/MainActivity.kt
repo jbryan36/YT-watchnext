@@ -92,6 +92,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var listContainer: LinearLayout
 
     private var expandedId: String? = null
+    private var drawerOpen = false
+    private var pendingVideo: SentEntry? = null
+    private lateinit var railPinItem: RailItem
+    private lateinit var railDeleteItem: RailItem
+    private val drawerWidth by lazy { dp(320) }
     private val heroHeight by lazy { dp(215) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -354,42 +359,32 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Barra lateral ----------
 
-    private fun addRailItem(icon: String, label: String, onClick: () -> Unit): RailItem {
+        private fun addRailItem(icon: String, label: String, onClick: () -> Unit): RailItem {
         val iconView = TextView(this).apply {
             text = icon
-            textSize = 22f
+            textSize = 20f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
         val labelView = TextView(this).apply {
             text = label
-            textSize = 17f
+            textSize = 20f
             setTextColor(Color.WHITE)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            visibility = View.GONE
-            setPadding(dp(12), 0, 0, 0)
+            setPadding(dp(14), 0, 0, 0)
         }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(14), dp(12), dp(14))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             background = railBackground(false)
             isFocusable = true
             isClickable = true
-            addView(iconView, LinearLayout.LayoutParams(dp(44), dp(44)))
+            addView(iconView, LinearLayout.LayoutParams(dp(40), dp(40)))
             addView(labelView, LinearLayout.LayoutParams(WRAP, WRAP))
             setOnClickListener { onClick() }
-            setOnFocusChangeListener { v, hasFocus ->
-                v.background = railBackground(hasFocus)
-                updateRailFocus()
-            }
-            setOnKeyListener { _, code, ev ->
-                if (ev?.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    focusFirstRow()
-                    true
-                } else false
-            }
+            setOnFocusChangeListener { v, hasFocus -> v.background = railBackground(hasFocus) }
         }
         val item = RailItem(row, iconView, labelView)
         railItems.add(item)
