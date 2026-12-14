@@ -696,25 +696,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun collapseActions(keepId: String?) {
-        for (i in 0 until listContainer.childCount) {
-            val row = listContainer.getChildAt(i) as? LinearLayout ?: continue
-            val actions = row.getChildAt(2) as? LinearLayout ?: continue
-            actions.visibility = if (keepId != null && row.tag == keepId) View.VISIBLE else View.GONE
-        }
-    }
-
-    private fun expandRow(id: String) {
-        expandedId = id
-        collapseActions(id)
-        for (i in 0 until listContainer.childCount) {
-            val row = listContainer.getChildAt(i) as? LinearLayout ?: continue
-            if (row.tag == id) {
-                (row.getChildAt(2) as? LinearLayout)?.getChildAt(0)?.requestFocus()
-                return
-            }
-        }
-    }
+    
 
     private fun focusRow(id: String) {
         for (i in 0 until listContainer.childCount) {
@@ -762,7 +744,6 @@ class MainActivity : AppCompatActivity() {
     private fun togglePin(e: SentEntry) {
         val current = prefs.pinnedIds
         prefs.pinnedIds = if (e.id in current) current - e.id else current + e.id
-        expandedId = null
         refreshMain()
         listContainer.post { focusRow(e.id) }
     }
@@ -777,7 +758,6 @@ class MainActivity : AppCompatActivity() {
             prefs.hiddenIds = prefs.hiddenIds + e.id
             prefs.pinnedIds = prefs.pinnedIds - e.id
             saveSent(sentItems().filter { it.id != e.id })
-            expandedId = null
             refreshMain()
             listContainer.post { focusFirstRow() }
             showUndoPopup("Quitado de Seguir viendo") { undoRemove(e, wasPinned, index) }
@@ -887,7 +867,6 @@ class MainActivity : AppCompatActivity() {
             withContext(Dispatchers.IO) { WatchNextManager.removeAll(this@MainActivity) }
             prefs.clearSession()
             prefs.lastSentJson = "[]"
-            expandedId = null
             showLogin()
         }
     }
