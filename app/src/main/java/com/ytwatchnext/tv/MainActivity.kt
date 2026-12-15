@@ -77,6 +77,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var deleteButton: Button
     private var actionOpen = false
     private lateinit var railSyncItem: RailItem
+    private lateinit var railPlayerItem: RailItem
     private lateinit var railStatusItem: RailItem
     private lateinit var railLoginItem: RailItem
     private lateinit var railLogoutItem: RailItem
@@ -232,6 +233,10 @@ class MainActivity : AppCompatActivity() {
             closeDrawer()
             syncFromRail()
         }
+        railPlayerItem = addRailItem("▶", "Reproductor") {
+           closeDrawer(focusTarget = false)
+           showPlayerSelectorDialog()
+        }
         railStatusItem = addRailItem("●", "Cuenta") {
             showPopup(if (prefs.isLoggedIn()) "Cuenta conectada" else "Sin conectar")
         }
@@ -267,6 +272,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(16), dp(32), dp(16), dp(32))
             addView(railTitle)
             addView(railSyncItem.view, itemParams())
+            addView(railPlayerItem.view, itemParams())
             addView(railStatusItem.view, itemParams())
             addView(railLoginItem.view, itemParams())
             addView(View(this@MainActivity), LinearLayout.LayoutParams(MATCH, 0, 1f))
