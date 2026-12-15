@@ -5,10 +5,9 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
-import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -64,40 +63,40 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var root: FrameLayout
     private lateinit var loginPanel: LinearLayout
-    private lateinit var mainPanel: LinearLayout
+    private lateinit var mainPanel: FrameLayout
     private lateinit var qrView: ImageView
     private lateinit var codeView: TextView
     private lateinit var retryButton: Button
 
     private lateinit var railRoot: LinearLayout
     private lateinit var railTitle: TextView
+    private lateinit var railScrim: View
+    private lateinit var railPinItem: RailItem
+    private lateinit var railDeleteItem: RailItem
     private lateinit var railSyncItem: RailItem
     private lateinit var railStatusItem: RailItem
     private lateinit var railLoginItem: RailItem
     private lateinit var railLogoutItem: RailItem
     private val railItems = mutableListOf<RailItem>()
-    private var railExpanded = false
+    private var drawerOpen = false
+    private var pendingVideo: SentEntry? = null
     private var syncing = false
     private var spinner: ObjectAnimator? = null
 
     private lateinit var accountBadge: TextView
     private lateinit var syncBadge: TextView
     private lateinit var playerBadge: TextView
+    private lateinit var heroThumbView: ImageView
     private lateinit var heroTitle: TextView
     private lateinit var heroMeta: TextView
     private lateinit var heroBar: ProgressBar
-    private lateinit var heroThumbView: ImageView
     private var heroRequestId = 0
     private lateinit var sectionCount: TextView
     private lateinit var listContainer: LinearLayout
+    private var lastFocusedVideoId: String? = null
 
-    private var expandedId: String? = null
-    private var drawerOpen = false
-    private var pendingVideo: SentEntry? = null
-    private lateinit var railPinItem: RailItem
-    private lateinit var railDeleteItem: RailItem
-    private val drawerWidth by lazy { dp(320) }
     private val heroHeight by lazy { dp(215) }
+    private val drawerWidth by lazy { dp(320) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,6 +138,10 @@ class MainActivity : AppCompatActivity() {
     // ---------- Pantallas ----------
 
     private fun showLogin() {
+        drawerOpen = false
+        railRoot.visibility = View.GONE
+        railRoot.translationX = -drawerWidth.toFloat()
+        railScrim.visibility = View.GONE
         loginPanel.visibility = View.VISIBLE
         mainPanel.visibility = View.GONE
         startLogin()
@@ -201,106 +204,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildMainPanel(): LinearLayout {
-        railSyncItem = addRailItem("⟳", "Sincronizar ahora") { syncFromRail() }
-        railPinItem = addRailItem("☆", "Fijar") {
-            val v = pendingVideo
-            closeDrawer()
-            v?.let { togglePin(it) }
-        }
-        railDeleteItem = addRailItem("✕", "Borrar") {
-            val v = pendingVideo
-            closeDrawer()
-            v?.let { removeEntry(it) }
-        }
-        railSyncItem = addRailItem("⟳", "Sincronizar ahora") {
-            closeDrawer()
-            syncFromRail()
-        }
-        railStatusItem = addRailItem("●", "Cuenta") {
-            showPopup(if (prefs.isLoggedIn()) "Cuenta conectada" else "Sin conectar")
-        }
-        railLoginItem = addRailItem("▦", "Vincular con QR") {
-            closeDrawer()
-            showLogin()
-        }
-        railLogoutItem = addRailItem("⎋", "Cerrar sesión") {
-            closeDrawer()
-            logout()
-        }
-
-        railTitle = TextView(this).apply {
-            text = "yt watchnext"
-            textSize = 22f
-            setTextColor(Color.WHITE)
-            setPadding(dp(8), 0, 0, dp(24))
-        }
-
-        railRoot = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(COLOR_SURFACE)
-            setPadding(dp(16), dp(32), dp(16), dp(32))
-            addView(railTitle)
-            addView(railPinItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
-            addView(railDeleteItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
-            addView(railSyncItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
-            addView(railStatusItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
-            addView(railLoginItem.view, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
-            addView(View(this@MainActivity), LinearLayout.LayoutParams(MATCH, 0, 1f))
-            addView(railLogoutItem.view, LinearLayout.LayoutParams(MATCH, WRAP))
-            visibility = View.GONE
-            translationX = -drawerWidth.toFloat()
-        }
-
-        railScrim = View(this).apply {
-            setBackgroundColor(0x88000000.toInt())
-            visibility = View.GONE
-            setOnClickListener { closeDrawer() }
-        }
-
-        accountBadge = badge()
-        syncBadge = badge()
-        playerBadge = badge()
-        val badges = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(accountBadge)
-            addView(syncBadge, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(12) })
-            addView(playerBadge, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(12) })
-        }
-
-        heroTitle = TextView(this).apply {
-            textSize = 30f
-            setTextColor(Color.WHITE)
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        heroMeta = TextView(this).apply {
-            textSize = 16f
-            setTextColor(COLOR_MUTED)
-            setPadding(0, dp(8), 0, dp(12))
-        }
-        heroBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progressTintList = ColorStateList.valueOf(COLOR_RED)
-        }
-        heroThumbView = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            setBackgroundColor(COLOR_HERO)
-        }
-
-        val heroScrim = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0xE614080A.toInt(), 0xB814080A.toInt(), 0x6614080A.toInt())
-            )
-        }
-
-        val heroTextBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(32), dp(24), dp(32), dp(24))
-            addView(heroTitle)
-private fun buildMainPanel(): FrameLayout {
+    private fun buildMainPanel(): FrameLayout {
         // ----- Menú lateral (oculto por defecto) -----
         railPinItem = addRailItem("☆", "Fijar") {
             val v = pendingVideo
@@ -475,9 +379,11 @@ private fun buildMainPanel(): FrameLayout {
         }
     }
 
-    // ---------- Barra lateral ----------
+    private fun itemParams() = LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) }
 
-        private fun addRailItem(icon: String, label: String, onClick: () -> Unit): RailItem {
+    // ---------- Menú lateral ----------
+
+    private fun addRailItem(icon: String, label: String, onClick: () -> Unit): RailItem {
         val iconView = TextView(this).apply {
             text = icon
             textSize = 20f
@@ -503,19 +409,19 @@ private fun buildMainPanel(): FrameLayout {
             addView(labelView, LinearLayout.LayoutParams(WRAP, WRAP))
             setOnClickListener { onClick() }
             setOnFocusChangeListener { v, hasFocus -> v.background = railBackground(hasFocus) }
+            setOnKeyListener { _, code, ev ->
+                if (ev?.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    closeDrawer()
+                    true
+                } else false
+            }
         }
         val item = RailItem(row, iconView, labelView)
         railItems.add(item)
         return item
     }
 
-    private fun railBackground(focused: Boolean) = GradientDrawable().apply {
-        setColor(if (focused) 0xFF2A2F3A.toInt() else 0xFF1C2029.toInt())
-        cornerRadius = dp(16).toFloat()
-        if (focused) setStroke(dp(3), Color.WHITE)
-    }
-
-    private fun openDrawer(video: SentEntry? = null) {
+    private fun openDrawer(video: SentEntry?) {
         pendingVideo = video
         val show = if (video != null) View.VISIBLE else View.GONE
         railPinItem.view.visibility = show
@@ -529,7 +435,8 @@ private fun buildMainPanel(): FrameLayout {
         railRoot.visibility = View.VISIBLE
         railRoot.animate().translationX(0f).setDuration(220).start()
         railRoot.post {
-            (if (video != null) railPinItem else railSyncItem).view.requestFocus()
+            val target = if (video != null) railPinItem.view else railSyncItem.view
+            target.requestFocus()
         }
     }
 
@@ -545,6 +452,23 @@ private fun buildMainPanel(): FrameLayout {
             val id = lastFocusedVideoId
             if (id == null || !focusRow(id)) focusFirstRow()
         }
+    }
+
+    private fun railBackground(focused: Boolean): Drawable {
+        val shape = GradientDrawable().apply {
+            setColor(if (focused) 0xFF2A2F3A.toInt() else 0xFF1C2029.toInt())
+            cornerRadius = dp(16).toFloat()
+            if (focused) setStroke(dp(3), Color.WHITE)
+        }
+        return InsetDrawable(shape, dp(3))
+    }
+
+    private fun updateStatusIcon() {
+        val connected = prefs.isLoggedIn()
+        val color = if (connected) COLOR_OK else COLOR_BAD
+        railStatusItem.icon.setTextColor(color)
+        railStatusItem.label.text = if (connected) "Conectada" else "Desconectada"
+        railStatusItem.label.setTextColor(color)
     }
 
     private fun setSyncing(on: Boolean) {
@@ -564,39 +488,11 @@ private fun buildMainPanel(): FrameLayout {
         }
     }
 
-    private fun updateStatusIcon() {
-        val connected = prefs.isLoggedIn()
-        val color = if (connected) COLOR_OK else COLOR_BAD
-        railStatusItem.icon.setTextColor(color)
-        railStatusItem.label.text = if (connected) "Conectada" else "Desconectada"
-        railStatusItem.label.setTextColor(color)
-    }
-
     private fun badge(): TextView = TextView(this).apply {
         textSize = 14f
         setTextColor(Color.WHITE)
         setPadding(dp(14), dp(6), dp(14), dp(6))
         background = pill()
-    }
-
-        // Muestra el nombre y el icono de la app que reproduce, en lugar del paquete
-    private fun applyPlayerBadge() {
-        val pkg = WatchNextManager.resolvePackage(this)
-        if (pkg == null) {
-            playerBadge.text = "Reproductor: automático"
-            playerBadge.setCompoundDrawables(null, null, null, null)
-            return
-        }
-        try {
-            val ai = packageManager.getApplicationInfo(pkg, 0)
-            playerBadge.text = "Reproductor: " + packageManager.getApplicationLabel(ai)
-            val icon = packageManager.getApplicationIcon(ai)
-            icon.setBounds(0, 0, dp(24), dp(24))
-            playerBadge.setCompoundDrawables(icon, null, null, null)
-            playerBadge.compoundDrawablePadding = dp(8)
-        } catch (e: Exception) {
-            playerBadge.text = "Reproductor: automático"
-        }
     }
 
     private fun pill() = GradientDrawable().apply {
@@ -650,6 +546,7 @@ private fun buildMainPanel(): FrameLayout {
         val connected = prefs.isLoggedIn()
 
         accountBadge.text = if (connected) "● Cuenta conectada" else "● Sin conectar"
+        accountBadge.setTextColor(if (connected) COLOR_OK else COLOR_BAD)
         syncBadge.text = "Última sincronización: ${prefs.lastSyncTime}"
         applyPlayerBadge()
         updateStatusIcon()
@@ -658,7 +555,7 @@ private fun buildMainPanel(): FrameLayout {
         listContainer.removeAllViews()
         if (items.isEmpty()) {
             listContainer.addView(TextView(this).apply {
-                text = "No quedan vídeos en Seguir viendo.\nSincroniza desde la barra lateral."
+                text = "No quedan vídeos en Seguir viendo.\nSincroniza desde el menú."
                 textSize = 18f
                 setTextColor(COLOR_MUTED)
                 setPadding(0, dp(48), 0, 0)
@@ -672,6 +569,25 @@ private fun buildMainPanel(): FrameLayout {
                 )
             }
             showHero(items.first())
+        }
+    }
+
+    private fun applyPlayerBadge() {
+        val pkg = WatchNextManager.resolvePackage(this)
+        if (pkg == null) {
+            playerBadge.text = "Reproductor: automático"
+            playerBadge.setCompoundDrawables(null, null, null, null)
+            return
+        }
+        try {
+            val ai = packageManager.getApplicationInfo(pkg, 0)
+            playerBadge.text = "Reproductor: " + packageManager.getApplicationLabel(ai)
+            val icon = packageManager.getApplicationIcon(ai)
+            icon.setBounds(0, 0, dp(24), dp(24))
+            playerBadge.setCompoundDrawables(icon, null, null, null)
+            playerBadge.compoundDrawablePadding = dp(8)
+        } catch (e: Exception) {
+            playerBadge.text = "Reproductor: automático"
         }
     }
 
@@ -709,7 +625,6 @@ private fun buildMainPanel(): FrameLayout {
 
     private fun buildRow(e: SentEntry): LinearLayout {
         val pinned = e.id in prefs.pinnedIds
-        val expanded = expandedId == e.id
         val remainingMin = ((e.durationMs - e.positionMs) / 60000).coerceAtLeast(0)
         val fraction = if (e.durationMs > 0) {
             (e.positionMs.toFloat() / e.durationMs).coerceIn(0f, 1f)
@@ -724,19 +639,21 @@ private fun buildMainPanel(): FrameLayout {
         scope.launch {
             ThumbLoader.load(e.id)?.let { thumb.setImageBitmap(it) }
         }
-        
+        val barView = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            this.progress = (fraction * 1000).toInt()
+            progressTintList = ColorStateList.valueOf(COLOR_RED)
+        }
         val thumbBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             isFocusable = false
+            clipToOutline = true
+            background = GradientDrawable().apply {
+                setColor(thumbColor)
+                cornerRadius = dp(16).toFloat()
+            }
             addView(thumb, LinearLayout.LayoutParams(dp(200), dp(112)))
-            addView(
-                ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    max = 1000
-                    progress = (fraction * 1000).toInt()
-                    progressTintList = ColorStateList.valueOf(COLOR_RED)
-                },
-                LinearLayout.LayoutParams(dp(200), dp(4))
-            )
+            addView(barView, LinearLayout.LayoutParams(dp(200), dp(4)))
         }
 
         val info = LinearLayout(this).apply {
@@ -782,37 +699,6 @@ private fun buildMainPanel(): FrameLayout {
                 }
             }
         }
-            setOnKeyListener { v, code, ev ->
-                if (ev?.action != KeyEvent.ACTION_DOWN || !v.isFocused) return@setOnKeyListener false
-                when (code) {
-                    KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        railSyncItem.view.requestFocus()
-                        true
-                    }
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        expandRow(e.id)
-                        true
-                    }
-                    else -> false
-                }
-            }
-        }
-    }
-
-    
-
-    private fun focusRow(id: String) {
-        for (i in 0 until listContainer.childCount) {
-            val row = listContainer.getChildAt(i) as? LinearLayout ?: continue
-            if (row.tag == id) {
-                row.requestFocus()
-                return
-            }
-        }
-    }
-
-    private fun focusFirstRow() {
-        (listContainer.getChildAt(0) as? LinearLayout)?.requestFocus()
     }
 
     private fun cardBackground(focused: Boolean): Drawable {
@@ -824,16 +710,19 @@ private fun buildMainPanel(): FrameLayout {
         return InsetDrawable(shape, dp(3))
     }
 
-    private fun roundedButtonBg(): StateListDrawable {
-        fun shape(fill: Int, focused: Boolean) = GradientDrawable().apply {
-            setColor(fill)
-            cornerRadius = dp(16).toFloat()
-            if (focused) setStroke(dp(3), Color.WHITE)
+    private fun focusRow(id: String): Boolean {
+        for (i in 0 until listContainer.childCount) {
+            val row = listContainer.getChildAt(i) as? LinearLayout ?: continue
+            if (row.tag == id) {
+                row.requestFocus()
+                return true
+            }
         }
-        return StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_focused), shape(0xFF3A4150.toInt(), true))
-            addState(intArrayOf(), shape(0xFF2A2F3A.toInt(), false))
-        }
+        return false
+    }
+
+    private fun focusFirstRow() {
+        (listContainer.getChildAt(0) as? LinearLayout)?.requestFocus()
     }
 
     private fun openVideo(e: SentEntry) {
@@ -1036,7 +925,7 @@ private fun buildMainPanel(): FrameLayout {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
         for (x in 0 until size) {
             for (y in 0 until size) {
-              bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+                bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
             }
         }
         return bmp
