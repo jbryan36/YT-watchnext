@@ -432,6 +432,48 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showPlayerSelectorDialog() {
+        val installed = WatchNextManager.getInstalledYouTubePlayers(this)
+        val options = mutableListOf("AUTO") + installed
+        val labels = options.map { pkg ->
+            if (pkg == "AUTO") {
+                val resolved = WatchNextManager.resolvePackage(this, "AUTO")
+                "Automático (${playerLabel(resolved)})"
+            } else {
+                "${playerLabel(pkg)} ($pkg)"
+            }
+        }.toTypedArray()
+
+        val currentPref = prefs.getPreferredPlayerPackage() ?: "AUTO"
+        val checkedIndex = options.indexOf(currentPref).coerceAtLeast(0)
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Reproductor de YouTube")
+            .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
+                val selected = options[which]
+                prefs.setPreferredPlayerPackage(if (selected == "AUTO") null else selected)
+                updatePlayerBadge() // Refresca el banner informativo arriba a la derecha
+                showPopup("Reproductor: ${labels[which]}")
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun playerLabel(pkg: String?): String = when (pkg) {
+        null, "", "AUTO" -> "Auto"
+        "com.teamsmart.videomanager.tv", "org.smarttube.stable" -> "SmartTube"
+        "com.liskovsoft.smarttubetv.beta" -> "SmartTube Beta"
+        "com.google.android.youtube.tv" -> "YouTube"
+        "io.gh.reisxd.tizentube.cobalt" -> "TizenTube Cobalt"
+        "app.tubio" -> "Tubio"
+        "io.github.twoarchiver.ytark" -> "YTArk"
+        "io.yash.meetube.tv" -> "MeeTube TV"
+        "org.bolli.youtube" -> "Bolli YouTube"
+        "app.birdytv.android.youtube.tv" -> "BirdyTV"
+        else -> pkg
+    }
+
     private fun itemParams() = LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) }
 
     // ---------- Menú lateral ----------
