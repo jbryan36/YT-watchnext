@@ -14,6 +14,13 @@ object WatchNextManager {
         "com.teamsmart.videomanager.tv",
         "com.liskovsoft.smarttubetv.beta",
         "com.google.android.youtube.tv"
+        "org.smarttube.stable",
+        "app.tubio",
+        "io.github.twoarchiver.ytark",
+        "io.yash.meetube.tv",
+        "org.bolli.youtube",
+        "app.birdytv.android.youtube.tv",
+        "io.gh.reisxd.tizentube.cobalt"
     )
 
     private const val PREFIX = "yt:"
