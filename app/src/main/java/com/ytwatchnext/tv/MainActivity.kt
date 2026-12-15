@@ -71,8 +71,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var railRoot: LinearLayout
     private lateinit var railTitle: TextView
     private lateinit var railScrim: View
-    private lateinit var railPinItem: RailItem
-    private lateinit var railDeleteItem: RailItem
+    private lateinit var actionPanel: LinearLayout
+    private lateinit var actionTitle: TextView
+    private lateinit var pinButton: Button
+    private lateinit var deleteButton: Button
+    private var actionOpen = false
     private lateinit var railSyncItem: RailItem
     private lateinit var railStatusItem: RailItem
     private lateinit var railLoginItem: RailItem
@@ -124,21 +127,40 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (mainPanel.visibility == View.VISIBLE && keyCode == KeyEvent.KEYCODE_MENU) {
-            if (drawerOpen) closeDrawer() else openDrawer(null)
-            return true
+        if (mainPanel.visibility == View.VISIBLE) {
+            when {
+                keyCode == KeyEvent.KEYCODE_MENU -> {
+                    if (actionOpen) closeActionPanel(true)
+                    else if (drawerOpen) closeDrawer() else openDrawer(null)
+                    return true
+                }
+                actionOpen && keyCode == KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    closeActionPanel(true)
+                    return true
+                }
+                drawerOpen && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    closeDrawer()
+                    return true
+                }
+            }
         }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onBackPressed() {
-        if (drawerOpen) closeDrawer() else super.onBackPressed()
+        when {
+            actionOpen -> closeActionPanel(true)
+            drawerOpen -> closeDrawer()
+            else -> super.onBackPressed()
+        }
     }
 
     // ---------- Pantallas ----------
 
     private fun showLogin() {
         drawerOpen = false
+        actionOpen = false
+        actionPanel.visibility = View.GONE
         railRoot.visibility = View.GONE
         railRoot.translationX = -drawerWidth.toFloat()
         railScrim.visibility = View.GONE
@@ -206,16 +228,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildMainPanel(): FrameLayout {
         // ----- Menú lateral (oculto por defecto) -----
-        railPinItem = addRailItem("☆", "Fijar") {
-            val v = pendingVideo
-            closeDrawer()
-            if (v != null) togglePin(v)
-        }
-        railDeleteItem = addRailItem("✕", "Borrar") {
-            val v = pendingVideo
-            closeDrawer()
-            if (v != null) removeEntry(v)
-        }
         railSyncItem = addRailItem("⟳", "Sincronizar ahora") {
             closeDrawer()
             syncFromRail()
@@ -242,7 +254,7 @@ class MainActivity : AppCompatActivity() {
         railScrim = View(this).apply {
             setBackgroundColor(0x88000000.toInt())
             visibility = View.GONE
-            setOnClickListener { closeDrawer() }
+            setOnClickListener { if (actionOpen) closeActionPanel(true) else closeDrawer() }
         }
 
         railRoot = LinearLayout(this).apply {
@@ -254,8 +266,6 @@ class MainActivity : AppCompatActivity() {
             clipToOutline = true
             setPadding(dp(16), dp(32), dp(16), dp(32))
             addView(railTitle)
-            addView(railPinItem.view, itemParams())
-            addView(railDeleteItem.view, itemParams())
             addView(railSyncItem.view, itemParams())
             addView(railStatusItem.view, itemParams())
             addView(railLoginItem.view, itemParams())
@@ -263,6 +273,42 @@ class MainActivity : AppCompatActivity() {
             addView(railLogoutItem.view, LinearLayout.LayoutParams(MATCH, WRAP))
             visibility = View.GONE
             translationX = -drawerWidth.toFloat()
+        }
+
+        // ----- Panel de acciones: se abre con OK mantenido sobre un vídeo -----
+        actionTitle = TextView(this).apply {
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        pinButton = createActionButton("☆  Fijar") {
+            val v = pendingVideo
+            closeActionPanel(false)
+            if (v != null) togglePin(v)
+        }
+        deleteButton = createActionButton("✕  Borrar de la lista") {
+            val v = pendingVideo
+            closeActionPanel(false)
+            if (v != null) removeEntry(v)
+        }
+        actionPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(COLOR_SURFACE)
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(2), COLOR_GOLD)
+            }
+            setPadding(dp(28), dp(24), dp(28), dp(24))
+            visibility = View.GONE
+            addView(TextView(this@MainActivity).apply {
+                text = "Acción del vídeo"
+                textSize = 14f
+                setTextColor(COLOR_GOLD)
+            })
+            addView(actionTitle, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(6) })
+            addView(pinButton, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(20) })
+            addView(deleteButton, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
         }
 
         // ----- Cabecera de estado -----
@@ -375,6 +421,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(COLOR_BG)
             addView(content, FrameLayout.LayoutParams(MATCH, MATCH))
             addView(railScrim, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(actionPanel, FrameLayout.LayoutParams(dp(520), WRAP, Gravity.CENTER))
             addView(railRoot, FrameLayout.LayoutParams(drawerWidth, MATCH, Gravity.START))
         }
     }
@@ -422,23 +469,55 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openDrawer(video: SentEntry?) {
-        pendingVideo = video
-        val show = if (video != null) View.VISIBLE else View.GONE
-        railPinItem.view.visibility = show
-        railDeleteItem.view.visibility = show
         if (video != null) {
-            railPinItem.label.text = if (video.id in prefs.pinnedIds) "Desfijar" else "Fijar"
+            openActionPanel(video)
+            return
         }
+        if (actionOpen) closeActionPanel(false)
         drawerOpen = true
         railRoot.animate().cancel()
         railScrim.visibility = View.VISIBLE
         railRoot.visibility = View.VISIBLE
         railRoot.animate().translationX(0f).setDuration(220).start()
-        railRoot.post {
-            val target = if (video != null) railPinItem.view else railSyncItem.view
-            target.requestFocus()
+        railRoot.post { railSyncItem.view.requestFocus() }
+    }
+
+    private fun openActionPanel(e: SentEntry) {
+        if (drawerOpen) closeDrawer()
+        pendingVideo = e
+        lastFocusedVideoId = e.id
+        actionOpen = true
+        actionTitle.text = e.title
+        pinButton.text = if (e.id in prefs.pinnedIds) "☆  Desfijar" else "☆  Fijar"
+        railScrim.visibility = View.VISIBLE
+        actionPanel.visibility = View.VISIBLE
+        actionPanel.post { pinButton.requestFocus() }
+    }
+
+    private fun closeActionPanel(restoreFocus: Boolean) {
+        actionOpen = false
+        pendingVideo = null
+        actionPanel.visibility = View.GONE
+        if (!drawerOpen) railScrim.visibility = View.GONE
+        if (restoreFocus) {
+            listContainer.post {
+                val id = lastFocusedVideoId
+                if (id == null || !focusRow(id)) focusFirstRow()
+            }
         }
     }
+
+    private fun createActionButton(label: String, onClick: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            setAllCaps(false)
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            background = railBackground(false)
+            isFocusable = true
+            setOnClickListener { onClick() }
+            setOnFocusChangeListener { v, hasFocus -> v.background = railBackground(hasFocus) }
+        }
 
     private fun closeDrawer() {
         if (!drawerOpen) return
@@ -690,6 +769,12 @@ class MainActivity : AppCompatActivity() {
             setOnLongClickListener {
                 openDrawer(e)
                 true
+            }
+            setOnKeyListener { _, code, ev ->
+                if (ev?.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    openDrawer(null)
+                    true
+                } else false
             }
             setOnFocusChangeListener { v, hasFocus ->
                 v.background = cardBackground(hasFocus)
