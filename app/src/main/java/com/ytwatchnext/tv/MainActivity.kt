@@ -234,7 +234,7 @@ class MainActivity : AppCompatActivity() {
             syncFromRail()
         }
         railPlayerItem = addRailItem("▶", "Reproductor") {
-           closeDrawer(focusTarget = false)
+           closeDrawer()
            showPlayerSelectorDialog()
         }
         railStatusItem = addRailItem("●", "Cuenta") {
@@ -433,31 +433,52 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showPlayerSelectorDialog() {
-        val installed = WatchNextManager.getInstalledYouTubePlayers(this)
-        val options = mutableListOf("AUTO") + installed
-        val labels = options.map { pkg ->
-            if (pkg == "AUTO") {
-                val resolved = WatchNextManager.resolvePackage(this, "AUTO")
-                "Automático (${playerLabel(resolved)})"
-            } else {
-                "${playerLabel(pkg)} ($pkg)"
-            }
-        }.toTypedArray()
+    val pm = packageManager
+    val candidates = listOf(
+        "com.teamsmart.videomanager.tv",
+        "org.smarttube.stable",
+        "com.liskovsoft.smarttubetv.beta",
+        "app.tubio",
+        "io.github.twoarchiver.ytark",
+        "io.yash.meetube.tv",
+        "org.bolli.youtube",
+        "app.birdytv.android.youtube.tv",
+        "io.gh.reisxd.tizentube.cobalt",
+        "com.google.android.youtube.tv"
+    )
 
-        val currentPref = prefs.getPreferredPlayerPackage() ?: "AUTO"
-        val checkedIndex = options.indexOf(currentPref).coerceAtLeast(0)
+    val installed: List<String> = candidates.filter { pkg ->
+        try {
+            pm.getPackageInfo(pkg, 0)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
 
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Reproductor de YouTube")
-            .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
-                val selected = options[which]
-                prefs.setPreferredPlayerPackage(if (selected == "AUTO") null else selected)
-                updatePlayerBadge() // Refresca el banner informativo arriba a la derecha
-                showPopup("Reproductor: ${labels[which]}")
-                dialog.dismiss()
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
+    val options: List<String> = listOf("AUTO") + installed
+    val autoResolved = WatchNextManager.resolvePackage(this)
+    val labels: Array<CharSequence> = options.map { pkg ->
+        if (pkg == "AUTO") {
+            "Automático (${playerLabel(autoResolved)})"
+        } else {
+            "${playerLabel(pkg)} ($pkg)"
+        }
+    }.toTypedArray()
+
+    val currentPref = prefs.preferredPlayerPackage ?: "AUTO"
+    val checkedIndex = options.indexOf(currentPref).coerceAtLeast(0)
+
+    androidx.appcompat.app.AlertDialog.Builder(this)
+        .setTitle("Reproductor de YouTube")
+        .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
+            val selected = options[which]
+            prefs.preferredPlayerPackage = if (selected == "AUTO") null else selected
+            showPopup("Reproductor: ${labels[which]}")
+            dialog.dismiss()
+        }
+        .setNegativeButton("Cancelar", null)
+        .show()
     }
 
     private fun playerLabel(pkg: String?): String = when (pkg) {
@@ -472,7 +493,7 @@ class MainActivity : AppCompatActivity() {
         "org.bolli.youtube" -> "Bolli YouTube"
         "app.birdytv.android.youtube.tv" -> "BirdyTV"
         else -> pkg
-    }
+   }
 
     private fun itemParams() = LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) }
 
