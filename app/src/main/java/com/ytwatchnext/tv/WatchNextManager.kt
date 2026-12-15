@@ -18,7 +18,6 @@ object WatchNextManager {
         "app.tubio",
         "io.github.twoarchiver.ytark",
         "io.yash.meetube.tv",
-        "org.bolli.youtube",
         "app.birdytv.android.youtube.tv",
         "io.gh.reisxd.tizentube.cobalt"
     )
