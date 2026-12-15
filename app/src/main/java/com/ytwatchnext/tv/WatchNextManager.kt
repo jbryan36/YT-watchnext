@@ -28,16 +28,26 @@ object WatchNextManager {
     private val WN_URI: Uri = TvContractCompat.WatchNextPrograms.CONTENT_URI
 
     fun resolvePackage(context: Context): String? {
-        val pm = context.packageManager
-        return PACKAGE_PRIORITY.firstOrNull { pkg ->
-            try {
-                pm.getPackageInfo(pkg, 0)
-                true
-            } catch (e: PackageManager.NameNotFoundException) {
-                false
-            }
+    val pm = context.packageManager
+
+    fun isInstalled(pkg: String?): Boolean {
+        if (pkg.isNullOrBlank()) return false
+        return try {
+            pm.getPackageInfo(pkg, 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
         }
     }
+
+    val preferred = PrefsManager(context).preferredPlayerPackage
+    if (isInstalled(preferred)) {
+        return preferred
+    }
+
+    return PACKAGE_PRIORITY.firstOrNull { pkg -> isInstalled(pkg) }
+}
+
 
         fun syncRows(
         context: Context,
