@@ -441,7 +441,6 @@ class MainActivity : AppCompatActivity() {
         "app.tubio",
         "io.github.twoarchiver.ytark",
         "io.yash.meetube.tv",
-        "org.bolli.youtube",
         "app.birdytv.android.youtube.tv",
         "io.gh.reisxd.tizentube.cobalt",
         "com.google.android.youtube.tv"
@@ -458,30 +457,87 @@ class MainActivity : AppCompatActivity() {
 
     val options: List<String> = listOf("AUTO") + installed
     val autoResolved = WatchNextManager.resolvePackage(this)
-    val labels: Array<CharSequence> = options.map { pkg ->
-        if (pkg == "AUTO") {
-            "Automático (${playerLabel(autoResolved)})"
-        } else {
-            "${playerLabel(pkg)} ($pkg)"
-        }
-    }.toTypedArray()
-
     val currentPref = prefs.preferredPlayerPackage ?: "AUTO"
-    val checkedIndex = options.indexOf(currentPref).coerceAtLeast(0)
+    var selectedIndex = options.indexOf(currentPref).coerceAtLeast(0)
 
-    androidx.appcompat.app.AlertDialog.Builder(this)
+    val adapter = object : android.widget.BaseAdapter() {
+        override fun getCount(): Int = options.size
+        override fun getItem(position: Int): String = options[position]
+        override fun getItemId(position: Int): Long = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+            val pkg = options[position]
+            val titleText = if (pkg == "AUTO") {
+                "Automático (${playerLabel(autoResolved)})"
+            } else {
+                playerLabel(pkg)
+            }
+            val iconPkg = if (pkg == "AUTO") autoResolved else pkg
+
+            val row = (convertView as? LinearLayout) ?: LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(20), dp(14), dp(20), dp(14))
+                minimumHeight = dp(56)
+            }
+            row.removeAllViews()
+
+            val marker = TextView(this@MainActivity).apply {
+                text = if (position == selectedIndex) "◉" else "○"
+                textSize = 18f
+                setTextColor(if (position == selectedIndex) COLOR_GOLD else COLOR_MUTED)
+                setPadding(0, 0, dp(14), 0)
+            }
+
+            val label = TextView(this@MainActivity).apply {
+                text = titleText
+                textSize = 18f
+                setTextColor(Color.WHITE)
+            }
+
+            val iconView = ImageView(this@MainActivity).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                if (iconPkg != null) {
+                    try {
+                        setImageDrawable(pm.getApplicationIcon(iconPkg))
+                    } catch (_: Exception) {
+                        visibility = View.GONE
+                    }
+                } else {
+                    visibility = View.GONE
+                }
+            }
+
+            row.addView(marker)
+            row.addView(label, LinearLayout.LayoutParams(0, WRAP, 1f))
+            row.addView(iconView, LinearLayout.LayoutParams(dp(28), dp(28)).apply {
+                leftMargin = dp(12)
+            })
+            return row
+        }
+    }
+
+    var dialogRef: androidx.appcompat.app.AlertDialog? = null
+    dialogRef = androidx.appcompat.app.AlertDialog.Builder(this)
         .setTitle("Reproductor de YouTube")
-        .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
-            val selected = options[which]
-            prefs.preferredPlayerPackage = if (selected == "AUTO") null else selected
+        .setAdapter(adapter) { dialog, which ->
+            selectedIndex = which
+            val chosenPkg = options[which]
+            val chosenTitle = if (chosenPkg == "AUTO") {
+                "Automático (${playerLabel(autoResolved)})"
+            } else {
+                playerLabel(chosenPkg)
+            }
+            prefs.preferredPlayerPackage = if (chosenPkg == "AUTO") null else chosenPkg
             applyPlayerBadge()
-            showPopup("Reproductor: ${labels[which]}")
+            showPopup("Reproductor: $chosenTitle")
             dialog.dismiss()
-    }
-
+        }
         .setNegativeButton("Cancelar", null)
-        .show()
-    }
+        .create()
+
+    dialogRef.show()
+}
 
     private fun playerLabel(pkg: String?): String = when (pkg) {
         null, "", "AUTO" -> "Auto"
