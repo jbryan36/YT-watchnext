@@ -33,6 +33,16 @@ class PrefsManager(context: Context) {
         get() = prefs.getStringSet("pinned_ids", emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet("pinned_ids", value).apply()
 
+    var preferredPlayerPackage: String?
+        get() = prefs.getString("preferred_player_package", null)
+        set(value) {
+            if (value.isNullOrBlank() || value == "AUTO") {
+                prefs.edit().remove("preferred_player_package").apply()
+            } else {
+                prefs.edit().putString("preferred_player_package", value).apply()
+            }
+        }
+
     fun isLoggedIn(): Boolean = refreshToken.isNotEmpty() || accessToken.isNotEmpty()
 
     fun clearSession() {
