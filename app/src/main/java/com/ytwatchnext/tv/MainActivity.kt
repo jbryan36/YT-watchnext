@@ -474,9 +474,11 @@ class MainActivity : AppCompatActivity() {
         .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
             val selected = options[which]
             prefs.preferredPlayerPackage = if (selected == "AUTO") null else selected
+            applyPlayerBadge()
             showPopup("Reproductor: ${labels[which]}")
             dialog.dismiss()
-        }
+    }
+
         .setNegativeButton("Cancelar", null)
         .show()
     }
@@ -721,23 +723,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyPlayerBadge() {
-        val pkg = WatchNextManager.resolvePackage(this)
-        if (pkg == null) {
-            playerBadge.text = "Reproductor: automático"
-            playerBadge.setCompoundDrawables(null, null, null, null)
-            return
-        }
-        try {
-            val ai = packageManager.getApplicationInfo(pkg, 0)
-            playerBadge.text = "Reproductor: " + packageManager.getApplicationLabel(ai)
-            val icon = packageManager.getApplicationIcon(ai)
-            icon.setBounds(0, 0, dp(24), dp(24))
-            playerBadge.setCompoundDrawables(icon, null, null, null)
-            playerBadge.compoundDrawablePadding = dp(8)
-        } catch (e: Exception) {
-            playerBadge.text = "Reproductor: automático"
-        }
+    val preferred = prefs.preferredPlayerPackage?.takeIf { it.isNotBlank() }
+    val pkg = preferred ?: WatchNextManager.resolvePackage(this)
+
+    if (pkg == null) {
+        playerBadge.text = "Reproductor: automático"
+        playerBadge.setCompoundDrawables(null, null, null, null)
+        return
     }
+
+    try {
+        val ai = packageManager.getApplicationInfo(pkg, 0)
+        val label = packageManager.getApplicationLabel(ai)
+        playerBadge.text = if (preferred == null) {
+            "Reproductor (Auto): $label"
+        } else {
+            "Reproductor: $label"
+        }
+        val icon = packageManager.getApplicationIcon(ai)
+        icon.setBounds(0, 0, dp(24), dp(24))
+        playerBadge.setCompoundDrawables(icon, null, null, null)
+        playerBadge.compoundDrawablePadding = dp(8)
+    } catch (_: Exception) {
+        playerBadge.text = "Reproductor: automático"
+        playerBadge.setCompoundDrawables(null, null, null, null)
+    }
+}
+
 
     private fun showHero(e: SentEntry?) {
         val reqId = ++heroRequestId
