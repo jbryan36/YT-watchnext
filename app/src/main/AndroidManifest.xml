@@ -15,7 +15,6 @@
         <package android:name="app.tubio" />
         <package android:name="io.github.twoarchiver.ytark" />
         <package android:name="io.yash.meetube.tv" />
-        <package android:name="org.bolli.youtube" />
         <package android:name="app.birdytv.android.youtube.tv" />
         <package android:name="io.gh.reisxd.tizentube.cobalt" />
         <intent>
