@@ -13,7 +13,7 @@ object WatchNextManager {
     private val PACKAGE_PRIORITY = listOf(
         "com.teamsmart.videomanager.tv",
         "com.liskovsoft.smarttubetv.beta",
-        "com.google.android.youtube.tv"
+        "com.google.android.youtube.tv",
         "org.smarttube.stable",
         "app.tubio",
         "io.github.twoarchiver.ytark",
