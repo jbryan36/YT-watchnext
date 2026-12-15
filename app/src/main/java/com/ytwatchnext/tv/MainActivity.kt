@@ -255,6 +255,8 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             setPadding(dp(8), 0, 0, dp(24))
         }
+        applyRailBrandIcon(railTitle)
+
 
         railScrim = View(this).apply {
             setBackgroundColor(0x88000000.toInt())
@@ -431,6 +433,17 @@ class MainActivity : AppCompatActivity() {
             addView(railRoot, FrameLayout.LayoutParams(drawerWidth, MATCH, Gravity.START))
         }
     }
+
+    private fun applyRailBrandIcon(titleView: TextView) {
+       val icon = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_app_icon)?.mutate()
+       if (icon != null) {
+          val size = dp(24)
+          icon.setBounds(0, 0, size, size)
+          titleView.setCompoundDrawables(icon, null, null, null)
+          titleView.compoundDrawablePadding = dp(8)
+       }
+    }
+    
 
     private fun showPlayerSelectorDialog() {
     val pm = packageManager
