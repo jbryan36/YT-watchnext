@@ -118,10 +118,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (mainPanel.visibility == View.VISIBLE) refreshMain()
+        if (mainPanel.visibility == View.VISIBLE) {
+            refreshMain()
+            autoSyncHandler.removeCallbacks(autoSyncRunnable)
+            autoSyncHandler.postDelayed(autoSyncRunnable, autoSyncIntervalMs)
+        }
+    }
+
+    override fun onPause() {
+        autoSyncHandler.removeCallbacks(autoSyncRunnable)
+        super.onPause()
     }
 
     override fun onDestroy() {
+        autoSyncHandler.removeCallbacks(autoSyncRunnable)
         spinner?.cancel()
         scope.cancel()
         super.onDestroy()
@@ -1065,38 +1075,56 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Sincronización y sesión ----------
 
-    private fun syncFromRail() {
-        if (syncing) return
-        syncing = true
-        railSyncItem.label.text = "Sincronizando…"
-        setSyncing(true)
-        scope.launch {
-            val result = doSync()
-            syncing = false
-            setSyncing(false)
-            railSyncItem.label.text = "Sincronizar ahora"
-            showPopup(result)
-            refreshMain()
-            listContainer.post { focusFirstRow() }
-        }
-    }
+    private val autoSyncHandler = Handler(Looper.getMainLooper())
+    private val autoSyncIntervalMs = 10 * 60 * 1000L
 
-    private suspend fun doSync(): String = try {
-        YouTubeHistorySync.runOnce(this, prefs)
-        "Sincronizado con YouTube TV (${prefs.lastSyncTime.substringAfter(' ')})"
-    } catch (e: Exception) {
-        "Error al sincronizar: ${e.message}"
-    }
+    private val autoSyncRunnable = object : Runnable {
+        override fun run() {
+            if (mainPanel.visibility == View.VISIBLE && !syncing) {
+                 runSync(showFeedback = false)
+            }
+            autoSyncHandler.postDelayed(this, autoSyncIntervalMs)
+       }
+   }
 
-    private fun logout() {
-        WorkManager.getInstance(this).cancelUniqueWork("yt_history_sync")
-        scope.launch {
-            withContext(Dispatchers.IO) { WatchNextManager.removeAll(this@MainActivity) }
-            prefs.clearSession()
-            prefs.lastSentJson = "[]"
-            showLogin()
-        }
-    }
+   private fun syncFromRail() {
+       runSync(showFeedback = true)
+   }
+
+   private fun runSync(showFeedback: Boolean) {
+       if (syncing) return
+       syncing = true
+       railSyncItem.label.text = "Sincronizando…"
+       setSyncing(true)
+       scope.launch {
+          val result = doSync()
+          syncing = false
+          setSyncing(false)
+          railSyncItem.label.text = "Sincronizar ahora"
+          if (showFeedback) {
+          showPopup(result)
+          }
+          refreshMain()
+          listContainer.post { focusFirstRow() }
+      }
+  }
+
+  private suspend fun doSync(): String = try {
+      YouTubeHistorySync.runOnce(this, prefs)
+      "Sincronizado con YouTube TV (${prefs.lastSyncTime.substringAfter(' ')})"
+  } catch (e: Exception) {
+      "Error al sincronizar: ${e.message}"
+  }
+
+  private fun logout() {
+      WorkManager.getInstance(this).cancelUniqueWork("yt_history_sync")
+      scope.launch {
+         withContext(Dispatchers.IO) { WatchNextManager.removeAll(this@MainActivity) }
+         prefs.clearSession()
+         prefs.lastSentJson = "[]"
+         showLogin()
+      }
+  }
 
     // Aviso flotante abajo a la derecha, se oculta solo a los 3 segundos
     private fun showPopup(msg: String) {
