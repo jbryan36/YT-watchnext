@@ -49,5 +49,9 @@
             android:name=".OpenVideoActivity"
             android:exported="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <provider
+            android:name=".PlayerPreferenceProvider"
+            android:authorities="com.ytwatchnext.tv.player"
+            android:exported="true" />
     </application>
 </manifest>
