@@ -209,7 +209,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(this@MainActivity).apply {
-                text = "Inicia sesión en yt watchnext"
+                text = "Inicia sesión en YT WatchNext"
                 textSize = 36f
                 setTextColor(Color.WHITE)
             })
@@ -262,7 +262,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         railTitle = TextView(this).apply {
-            text = "yt watchnext"
+            text = "YT WarchNext"
             textSize = 22f
             setTextColor(Color.WHITE)
             setPadding(dp(8), 0, 0, dp(24))
