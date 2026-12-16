@@ -543,10 +543,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    var dialogRef: androidx.appcompat.app.AlertDialog? = null
-    dialogRef = androidx.appcompat.app.AlertDialog.Builder(this)
+    val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
         .setTitle("Reproductor de YouTube")
-        .setAdapter(adapter) { dialog, which ->
+        .setAdapter(adapter) { d, which ->
             selectedIndex = which
             val chosenPkg = options[which]
             val chosenTitle = if (chosenPkg == "AUTO") {
@@ -557,12 +556,20 @@ class MainActivity : AppCompatActivity() {
             prefs.preferredPlayerPackage = if (chosenPkg == "AUTO") null else chosenPkg
             applyPlayerBadge()
             showPopup("Reproductor: $chosenTitle")
-            dialog.dismiss()
+            d.dismiss()
         }
         .setNegativeButton("Cancelar", null)
         .create()
 
-    dialogRef.show()
+    dialog.window?.setBackgroundDrawable(
+        GradientDrawable().apply {
+            setColor(COLOR_SURFACE)
+            cornerRadius = dp(24).toFloat()
+        }
+    )
+    dialog.window?.setLayout(dp(440), WRAP)
+    dialog.window?.setDimAmount(0.6f)
+    dialog.show()
 }
 
     private fun playerLabel(pkg: String?): String = when (pkg) {
