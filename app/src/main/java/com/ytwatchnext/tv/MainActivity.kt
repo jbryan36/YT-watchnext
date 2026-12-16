@@ -772,8 +772,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshMain() {
         val pinned = prefs.pinnedIds
-        val all = sentItems()
-        val items = all.filter { it.id in pinned } + all.filter { it.id !in pinned }
+        val ordered = sentItems().asReversed()
+        val items = ordered.filter { it.id in pinned } + ordered.filter { it.id !in pinned }
         val connected = prefs.isLoggedIn()
 
         accountBadge.text = if (connected) "● Cuenta conectada" else "● Sin conectar"
