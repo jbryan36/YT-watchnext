@@ -463,6 +463,7 @@ class MainActivity : AppCompatActivity() {
         "com.teamsmart.videomanager.tv",
         "org.smarttube.stable",
         "com.liskovsoft.smarttubetv.beta",
+        "org.smarttube.beacon",
         "app.tubio",
         "io.github.twoarchiver.ytark",
         "io.yash.meetube.tv",
@@ -567,6 +568,7 @@ class MainActivity : AppCompatActivity() {
     private fun playerLabel(pkg: String?): String = when (pkg) {
         null, "", "AUTO" -> "Auto"
         "com.teamsmart.videomanager.tv", "org.smarttube.stable" -> "SmartTube"
+        "org.smarttube.beacon" -> "SmartTube Beacon"
         "com.liskovsoft.smarttubetv.beta" -> "SmartTube Beta"
         "com.google.android.youtube.tv" -> "YouTube"
         "io.gh.reisxd.tizentube.cobalt" -> "TizenTube Cobalt"
