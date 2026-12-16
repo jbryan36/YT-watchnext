@@ -15,6 +15,7 @@ object WatchNextManager {
         "com.liskovsoft.smarttubetv.beta",
         "com.google.android.youtube.tv",
         "org.smarttube.stable",
+        "org.smarttube.beacon",
         "app.tubio",
         "io.github.twoarchiver.ytark",
         "io.yash.meetube.tv",
