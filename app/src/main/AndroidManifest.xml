@@ -12,6 +12,7 @@
         <package android:name="org.smarttube.stable" />
         <package android:name="com.liskovsoft.smarttubetv.beta" />
         <package android:name="com.google.android.youtube.tv" />
+        <package android:name="org.smarttube.beacon" />
         <package android:name="app.tubio" />
         <package android:name="io.github.twoarchiver.ytark" />
         <package android:name="io.yash.meetube.tv" />
