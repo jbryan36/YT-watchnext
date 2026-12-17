@@ -481,7 +481,7 @@ class MainActivity : AppCompatActivity() {
            setTextColor(Color.WHITE)
            setHintTextColor(0xFF6B7280.toInt())
            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-           singleLine(true)
+           setSingleLine(true)
        }
 
        val imdbLabel = TextView(this).apply {
@@ -495,8 +495,9 @@ class MainActivity : AppCompatActivity() {
            setTextColor(Color.WHITE)
            setHintTextColor(0xFF6B7280.toInt())
            inputType = InputType.TYPE_CLASS_TEXT
-           singleLine(true)
-       }
+           setSingleLine(true)
+    }
+
 
        container.addView(addonLabel)
        container.addView(addonInput, LinearLayout.LayoutParams(MATCH, WRAP).apply {
