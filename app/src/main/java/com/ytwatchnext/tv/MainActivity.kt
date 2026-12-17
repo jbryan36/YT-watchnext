@@ -296,6 +296,7 @@ class MainActivity : AppCompatActivity() {
             addView(railPlayerItem.view, itemParams())
             addView(railStatusItem.view, itemParams())
             addView(railLoginItem.view, itemParams())
+            addView(railAddonItem.view, itemParams())
             addView(View(this@MainActivity), LinearLayout.LayoutParams(MATCH, 0, 1f))
             addView(railLogoutItem.view, LinearLayout.LayoutParams(MATCH, WRAP))
             visibility = View.GONE
@@ -462,7 +463,74 @@ class MainActivity : AppCompatActivity() {
           titleView.compoundDrawablePadding = dp(8)
        }
     }
-    
+
+    private fun showAddonConfigDialog() {
+       val container = LinearLayout(this).apply {
+           orientation = LinearLayout.VERTICAL
+           setPadding(dp(20), dp(14), dp(20), dp(8))
+       }
+
+       val addonLabel = TextView(this).apply {
+           text = "URL del Addon único"
+           textSize = 15f
+           setTextColor(COLOR_MUTED)
+       }
+       val addonInput = EditText(this).apply {
+           hint = "https://tu-addon.com"
+           setText(prefs.addonUrl)
+           setTextColor(Color.WHITE)
+           setHintTextColor(0xFF6B7280.toInt())
+           inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+           singleLine = true
+       }
+
+       val imdbLabel = TextView(this).apply {
+           text = "IMDb Key"
+           textSize = 15f
+           setTextColor(COLOR_MUTED)
+       }
+       val imdbInput = EditText(this).apply {
+           hint = "Tu clave IMDb (opcional si no aplica)"
+           setText(prefs.imdbKey)
+           setTextColor(Color.WHITE)
+           setHintTextColor(0xFF6B7280.toInt())
+           inputType = InputType.TYPE_CLASS_TEXT
+           singleLine = true
+       }
+
+       container.addView(addonLabel)
+       container.addView(addonInput, LinearLayout.LayoutParams(MATCH, WRAP).apply {
+           topMargin = dp(4)
+           bottomMargin = dp(14)
+       })
+       container.addView(imdbLabel)
+       container.addView(imdbInput, LinearLayout.LayoutParams(MATCH, WRAP).apply {
+           topMargin = dp(4)
+       })
+
+    val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        .setTitle("Configurar Addon e IMDb")
+        .setView(container)
+        .setPositiveButton("Guardar") { d, _ ->
+            prefs.addonUrl = addonInput.text.toString().trim()
+            prefs.imdbKey = imdbInput.text.toString().trim()
+            showPopup("Configuración guardada")
+            d.dismiss()
+        }
+        .setNegativeButton("Cancelar", null)
+        .create()
+
+    dialog.window?.setBackgroundDrawable(
+        GradientDrawable().apply {
+            setColor(COLOR_SURFACE)
+            cornerRadius = dp(24).toFloat()
+        }
+    )
+    dialog.window?.setLayout(dp(480), WRAP)
+    dialog.window?.setDimAmount(0.6f)
+    dialog.show()
+}
+
 
     private fun showPlayerSelectorDialog() {
     val pm = packageManager
