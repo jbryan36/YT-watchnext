@@ -17,19 +17,24 @@ class PlayerPreferenceProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?
     ): Cursor {
-        val cursor = MatrixCursor(arrayOf("package_name"))
+        val columns = arrayOf("package_name", "imdb_key", "addon_url")
+        val cursor = MatrixCursor(columns)
         val ctx = context ?: return cursor
 
-        val preferred = PrefsManager(ctx).preferredPlayerPackage
-        val resolvedPackage = if (!preferred.isNullOrBlank()) {
-            preferred
+        val prefs = PrefsManager(ctx)
+        val resolvedPackage = if (!prefs.preferredPlayerPackage.isNullOrBlank()) {
+            prefs.preferredPlayerPackage
         } else {
             WatchNextManager.resolvePackage(ctx)
-        }
+        }.orEmpty()
 
-        if (!resolvedPackage.isNullOrBlank()) {
-            cursor.addRow(arrayOf(resolvedPackage))
-        }
+        cursor.addRow(
+            arrayOf(
+                resolvedPackage,
+                prefs.imdbKey,
+                prefs.addonUrl
+            )
+        )
         return cursor
     }
 
