@@ -17,7 +17,7 @@ class PlayerPreferenceProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?
     ): Cursor {
-        val columns = arrayOf("package_name", "imdb_key", "addon_url")
+        val columns = arrayOf("package_name", "tmdb_key", "addon_url")
         val cursor = MatrixCursor(columns)
         val ctx = context ?: return cursor
 
@@ -31,7 +31,7 @@ class PlayerPreferenceProvider : ContentProvider() {
         cursor.addRow(
             arrayOf(
                 resolvedPackage,
-                prefs.imdbKey,
+                prefs.tmdbKey,
                 prefs.addonUrl
             )
         )
