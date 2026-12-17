@@ -1,5 +1,7 @@
 package com.ytwatchnext.tv
 
+import android.text.InputType
+import android.widget.EditText
 import android.animation.ObjectAnimator
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -82,6 +84,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var railPlayerItem: RailItem
     private lateinit var railStatusItem: RailItem
     private lateinit var railLoginItem: RailItem
+    private lateinit var railAddonItem: RailItem
     private lateinit var railLogoutItem: RailItem
     private val railItems = mutableListOf<RailItem>()
     private var drawerOpen = false
@@ -255,6 +258,10 @@ class MainActivity : AppCompatActivity() {
         railLoginItem = addRailItem("▦", "Vincular con QR") {
             closeDrawer()
             showLogin()
+        }
+        railAddonItem = addRailItem("⚙", "Addon / IMDb") {
+            closeDrawer()
+            showAddonConfigDialog()
         }
         railLogoutItem = addRailItem("⎋", "Cerrar sesión") {
             closeDrawer()
