@@ -484,20 +484,19 @@ class MainActivity : AppCompatActivity() {
            setSingleLine(true)
        }
 
-       val imdbLabel = TextView(this).apply {
-           text = "IMDb Key"
+       val tmdbLabel = TextView(this).apply {
+           text = "TMDb API Key"
            textSize = 15f
            setTextColor(COLOR_MUTED)
        }
-       val imdbInput = EditText(this).apply {
-           hint = "Tu clave IMDb (opcional si no aplica)"
-           setText(prefs.imdbKey)
+       val tmdbInput = EditText(this).apply {
+           hint = "Pega aquí tu API Key de TMDb"
+           setText(prefs.tmdbKey)
            setTextColor(Color.WHITE)
            setHintTextColor(0xFF6B7280.toInt())
            inputType = InputType.TYPE_CLASS_TEXT
            setSingleLine(true)
-    }
-
+       }
 
        container.addView(addonLabel)
        container.addView(addonInput, LinearLayout.LayoutParams(MATCH, WRAP).apply {
@@ -514,7 +513,7 @@ class MainActivity : AppCompatActivity() {
         .setView(container)
         .setPositiveButton("Guardar") { d, _ ->
             prefs.addonUrl = addonInput.text.toString().trim()
-            prefs.imdbKey = imdbInput.text.toString().trim()
+            prefs.tmdbKey = tmdbInput.text.toString().trim()
             showPopup("Configuración guardada")
             d.dismiss()
         }
