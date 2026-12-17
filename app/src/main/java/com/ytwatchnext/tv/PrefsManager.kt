@@ -33,6 +33,14 @@ class PrefsManager(context: Context) {
         get() = prefs.getStringSet("pinned_ids", emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet("pinned_ids", value).apply()
 
+    var imdbKey: String
+        get() = prefs.getString("imdb_key", "") ?: ""
+        set(value) = prefs.edit().putString("imdb_key", value.trim()).apply()
+
+    var addonUrl: String
+        get() = prefs.getString("addon_url", "") ?: ""
+        set(value) = prefs.edit().putString("addon_url", value.trim()).apply()
+
     var preferredPlayerPackage: String?
         get() = prefs.getString("preferred_player_package", null)
         set(value) {
