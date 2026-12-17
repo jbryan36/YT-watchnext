@@ -498,15 +498,17 @@ class MainActivity : AppCompatActivity() {
            setSingleLine(true)
        }
 
+       
        container.addView(addonLabel)
        container.addView(addonInput, LinearLayout.LayoutParams(MATCH, WRAP).apply {
            topMargin = dp(4)
            bottomMargin = dp(14)
        })
-       container.addView(imdbLabel)
-       container.addView(imdbInput, LinearLayout.LayoutParams(MATCH, WRAP).apply {
+       container.addView(tmdbLabel)
+       container.addView(tmdbInput, LinearLayout.LayoutParams(MATCH, WRAP).apply {
            topMargin = dp(4)
        })
+    
 
     val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
         .setTitle("Configurar Addon e IMDb")
