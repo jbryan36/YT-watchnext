@@ -259,7 +259,7 @@ class MainActivity : AppCompatActivity() {
             closeDrawer()
             showLogin()
         }
-        railAddonItem = addRailItem("⚙", "Addon / IMDb") {
+        railAddonItem = addRailItem("⚙", "Addon / TMDb") {
             closeDrawer()
             showAddonConfigDialog()
         }
