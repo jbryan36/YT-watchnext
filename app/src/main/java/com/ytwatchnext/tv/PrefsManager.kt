@@ -41,7 +41,7 @@ class PrefsManager(context: Context) {
         get() = prefs.getString("addon_url", "") ?: ""
         set(value) = prefs.edit().putString("addon_url", value.trim()).apply()
 
-    var addonUrl: String
+    var addonUrl1: String
         get() = prefs.getString("addon_url_1", "") ?: ""
         set(value) = prefs.edit().putString("addon_url_1", value.trim()).apply()
 
