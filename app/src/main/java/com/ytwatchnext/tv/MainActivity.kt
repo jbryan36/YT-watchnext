@@ -484,15 +484,6 @@ class MainActivity : AppCompatActivity() {
            setSingleLine(true)
        }
 
-       val addonInput = EditText(this).apply {
-           hint = "https://tu-addon.com"
-           setText(prefs.addonUrl1)
-           setTextColor(Color.WHITE)
-           setHintTextColor(0xFF6B7280.toInt())
-           inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-           setSingleLine(true)
-       }
-
        val tmdbLabel = TextView(this).apply {
            text = "TMDb API Key"
            textSize = 15f
